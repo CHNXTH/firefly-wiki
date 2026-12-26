@@ -146,7 +146,7 @@ function draw(){
   if(strength>.98)continue;
  }
  if(y>h+6)continue;
- const radius=Math.min(2.05,scale*(1.12+.75*z*z)*(1+.09*sin(u*7+t)));
+ const radius=Math.min(2.5,scale*(1.4+.94*z*z)*(1+.09*sin(u*7+t)));
  ctx.globalAlpha=Math.min(1,.49+z*1.52)*(.92+.08*sin(i*72+j*91));
  ctx.fillStyle=palette[Math.max(0,Math.min(255,Math.floor(115+98*sin(u*6-z*4+t*.29+2.7)+47*cos(9*u+z*4-t*.26)+14*cos(i*78+j*33))))];
  ctx.beginPath();ctx.arc(x,y,radius,0,2*PI);ctx.fill()
