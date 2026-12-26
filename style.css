@@ -191,3 +191,10 @@ header .brand img{position:relative;z-index:1}
 .brand-name{opacity:0;transform:translateX(-16px);clip-path:inset(0 100% 0 0);transition:transform .42s cubic-bezier(.22,.72,.25,1),opacity .32s ease,clip-path .4s ease}
 .brand.revealed .brand-name{opacity:1;transform:translateX(0);clip-path:inset(0)}
 @media(prefers-reduced-motion:reduce){.brand-name{transition:none}}
+
+/* The pointer stays native; its trailing light never intercepts clicks. */
+.pointer-light{display:none;position:fixed;inset:0 auto auto 0;z-index:9999;pointer-events:none;opacity:0;transition:opacity .75s ease-in;will-change:transform}
+@media screen and (min-width:1024px){.pointer-light{display:block}}
+.pointer-light.visible{opacity:1}
+.pointer-light::before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:#eaff68;transform-origin:0 0;scale:1;transition:scale .3s ease-out;will-change:scale}
+.pointer-light.over-link::before{scale:1.5}

@@ -196,3 +196,45 @@ addEventListener('scroll',updateCover,{passive:true});
 addEventListener('resize',updateCover);
 updateCover();
 addEventListener('resize',resize);resize();sync();
+
+// Match the brand site's per-frame easing, independent of the wave's 30 fps limit.
+function installPointerLight(){
+ const desktop=matchMedia('(min-width: 1024px)');
+ const light=document.createElement('div');
+ light.className='pointer-light';
+ light.setAttribute('aria-hidden','true');
+ document.body.append(light);
+ let x,y,goalX,goalY,frameId=0;
+ function place(){
+  light.style.transform='translate3d('+x+'px,'+y+'px,0)';
+ }
+ function follow(){
+  x+=(goalX-x)*.05;
+  y+=(goalY-y)*.05;
+  place();
+  frameId=Math.max(Math.abs(goalX-x),Math.abs(goalY-y))>.001?requestAnimationFrame(follow):0;
+ }
+ document.addEventListener('mousemove',event=>{
+  if(!desktop.matches)return;
+  goalX=event.clientX+30;
+  goalY=event.clientY+30;
+  if(x===undefined){
+   x=goalX;y=goalY;
+   place();
+   light.classList.add('visible');
+  }else if(!frameId)frameId=requestAnimationFrame(follow);
+ });
+ function hover(event){
+  if(event.target.closest('a,button,summary,.firefly-cursor-clickable')){
+   light.classList.toggle('over-link',event.type==='mouseover');
+  }
+ }
+ document.addEventListener('mouseover',hover);
+ document.addEventListener('mouseout',hover);
+ desktop.addEventListener('change',()=>{
+  cancelAnimationFrame(frameId);
+  frameId=0;x=undefined;
+  light.classList.remove('visible','over-link');
+ });
+}
+installPointerLight();
