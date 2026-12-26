@@ -185,3 +185,9 @@ svg[hidden]{display:none}.tabs .pill[aria-pressed=true]{background:var(--ink)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  #home #about{background:#fffffff5}
 }
+
+header .brand{overflow:hidden;white-space:nowrap}
+header .brand img{position:relative;z-index:1}
+.brand-name{opacity:0;transform:translateX(-16px);clip-path:inset(0 100% 0 0);transition:transform .42s cubic-bezier(.22,.72,.25,1),opacity .32s ease,clip-path .4s ease}
+.brand.revealed .brand-name{opacity:1;transform:translateX(0);clip-path:inset(0)}
+@media(prefers-reduced-motion:reduce){.brand-name{transition:none}}

@@ -158,10 +158,12 @@ function sync(){
 motion.onclick=()=>{paused=!paused;sync()};
 // The next section slides over the pinned hero. Only its backdrop blurs.
 const hero=$('.hero'),intro=$('.intro'),about=$('#about');
+const wordmark=$('header .brand');
 function updateCover(){
  const edge=about.getBoundingClientRect().top;
  const rect=hero.getBoundingClientRect();
  const progress=Math.max(0,Math.min(1,(rect.bottom-edge)/rect.height));
+ wordmark.classList.toggle('revealed',progress>=.82);
  const fade=Math.max(0,Math.min(1,(progress-.37)/.4));
  intro.style.opacity=1-fade*fade*(3-2*fade);
  intro.inert=fade>=.98;
