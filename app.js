@@ -89,7 +89,7 @@ function wave(u,z,t){
  const floor=.37+center*(.37+.05*sin(a)+.21*z);
  return (v+floor+Math.hypot(v-floor,.065))/2;
 }
-const colors=[[119,119,212],[160,159,252],[204,202,255],[187,207,255],[223,242,165],[225,249,85],[191,222,66]];
+const colors=[[115,115,210],[151,150,249],[190,188,253],[172,196,252],[210,235,148],[219,244,76],[187,219,63]];
 const palette=Array.from({length:256},(_,i)=>{
  let s=i/256*6,j=Math.floor(s);return 'rgb('+colors[j].map((v,k)=>Math.round(v+(colors[j+1][k]-v)*(s-j))).join(',')+')'
 });
@@ -128,7 +128,7 @@ function draw(){
  }
  if(y>h+6)continue;
  const radius=Math.min(2.05,scale*(1.12+.75*z*z)*(1+.09*sin(u*7+t)));
- ctx.globalAlpha=Math.min(1,.24+z*1.7)*(.86+.14*sin(i*72+j*91));
+ ctx.globalAlpha=Math.min(1,.34+z*1.65)*(.89+.11*sin(i*72+j*91));
  ctx.fillStyle=palette[Math.max(0,Math.min(255,Math.floor(115+98*sin(u*6-z*4+t*.29+2.7)+47*cos(9*u+z*4-t*.26)+14*cos(i*78+j*33))))];
  ctx.beginPath();ctx.arc(x,y,radius,0,2*PI);ctx.fill()
  }
