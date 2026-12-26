@@ -1,8 +1,9 @@
 const $=q=>document.querySelector(q), all=q=>document.querySelectorAll(q);
+const guide=$('.guide').href, auto=guide+'#Qfw2dOw2Go22ukxjJftcCWxInQb';
 const cases=[
 ['项目管理','对比最近两次项目周会，哪些里程碑有调整？请附会议纪要。','里程碑变更清单','按节点对比原计划与最新日期，附上两次会议的决议。未确认的日期单独标注。'],
 ['整车工程','这次工程变更影响哪些车型？请列出需要复核的验证项。','变更影响分析','按车型整理变更范围、关联零件和验证项，逐项链接到变更单与试验记录。'],
-['产品体验','切换语言后无法唤醒语音助手，应该先查什么？','语言与唤醒能力','先确认车辆版本、交互语言与地区配置，再核对该版本的语音能力表。区分语音播报与唤醒支持。'],
+['产品体验','挪威语环境下无法唤醒 Lumo，应该先查什么？','语言与唤醒能力','先确认车辆版本、交互语言与地区配置，再核对该版本的语音能力表。区分语音播报与唤醒支持。'],
 ['设计','$firefly-wiki-reader\n根据 FY 车机设计规范，制作一个支持触摸点击交互的 Anima HTML Demo。严格还原现有 Launcher 界面，包括字体、氛围环、胶囊的位置及视觉样式。支持点击底部功能入口、切换 P/D 挡状态，以及触摸氛围环触发简单的交互反馈。使用简单的 HTML 页面实现即可。'],
 ['用户运营','将本月用户反馈归类，整理三个值得跟进的问题。','用户反馈摘要','按场景归纳问题，列出反馈次数、典型描述和原文。相似反馈合并，待核实原因另列。']
 ];
@@ -30,7 +31,8 @@ function openAnima(){
 if(location.hash==='#anima')openAnima();else select(0);
 window.addEventListener('hashchange',()=>{if(location.hash==='#anima')openAnima()});
 const messages={
- setup:'请检查当前系统和 Agent 是否符合我提供的 firefly Wiki 配置包要求。先阅读安装说明并告知我所需权限，再按说明安装 Reader。登录授权由我本人完成。若缺少配置包，请先提示我提供。安装后请验证连接。',
+ link:auto,
+ setup:'请按 firefly Wiki 使用指南为我配置知识库：'+auto+' 。先检查系统、NIO 网络和个人 MCP 权限。macOS 请读取自动配置章节的 ks-firefly-wiki-setup.zip，检查包内说明后配置并安装 Reader。更改网络设置前先征得我同意，授权由我完成。若无法读取附件，请提示我上传压缩包。其他系统请先核实适配情况。完成后验证连接并报告结果。',
  check:'请用 firefly Wiki 查询我有权访问的使用指南，简述如何开始提问，并附上原文链接。'
 };
 let timer;
@@ -39,8 +41,17 @@ all('[data-copy]').forEach(b=>b.onclick=async()=>{
  const key=b.dataset.copy, txt=key==='prompt'?($('.demo').classList.contains('design')?'':'请使用 firefly Wiki，')+$('#prompt').textContent:messages[key];
  try{await navigator.clipboard.writeText(txt)}
  catch{const t=$('textarea');t.value=txt;$('#fallback').showModal();t.select();if(!document.execCommand('copy'))return;$('#fallback').close()}
- const toast=$('#toast');toast.textContent=key==='setup'?'已复制安装指令，请粘贴到 Agent':'已复制，请粘贴到 Agent';toast.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),2600)
+ const toast=$('#toast');toast.textContent=key==='link'?'已复制飞书安装指南链接':key==='setup'?'已复制安装指令，请粘贴到 Agent':'已复制，请粘贴到 Agent';toast.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),2600)
 });
+const web='https://ks-admin.nioint.com/workspaces/NKS/knowledge-service/klgeRetrievalDatabase/klgeDatabaseDetail/RETRIEVAL_LIBRARY:1878';
+for(const [title,subtitle,url] of [['macOS 自动配置','含 Reader · 需 Python 3','downloads/ks-firefly-wiki-setup.zip'],['Reader Skill','适用于已配置的环境','downloads/ks-firefly-wiki-reader.zip'],['网页问答','Windows 用户可从这里开始',web],['安装指南','自动配置章节 · 需飞书权限',auto]]){
+ const a=document.createElement('a');a.href=url;const zip=url.endsWith('.zip');
+ if(zip)a.download=url.split('/').pop();else{a.target='_blank';a.rel='noopener'}
+ a.innerHTML='<span>'+title+'<small>'+subtitle+'</small></span><svg><use href="#'+(zip?'down':'out')+'"/></svg>';$('#files').append(a)
+}
+$('.manual').onclick=()=>$('#manual').open=true;
+$('#manual a').href=guide+'#N9ZId4wENoDOvYxqPFNcNPTanyd';
+$('[data-dialog]').onclick=()=>$('#packs').showModal();
 all('dialog').forEach(d=>{d.querySelector('button').onclick=()=>d.close();d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}});
 function menu(open){$('nav').classList.toggle('open',open);$('.menu').setAttribute('aria-expanded',open)}
 $('.menu').onclick=()=>menu(!$('nav').classList.contains('open'));
@@ -63,24 +74,32 @@ function updateNav(){
 const canvas=$('canvas'),ctx=canvas.getContext('2d'),motion=$('#motion');
 let w,h,time=0,last=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=true,frame;
 const {sin,cos,PI}=Math;
-// Small white pictograms for the public demo.
-const paths=[
- 'M3 4h7v15H3z M14 4h7v15h-7z',
- 'M6 3v18l15-9z',
- 'M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3z',
- 'M3 5h18v12H9l-6 5z',
- 'M2 10l20-8-8 20-3-9z',
- 'M8 15V4l13-3v15a4 4 0 1 1-3-4V7l-7 2v10a4 4 0 1 1-3-4',
- 'M4 9l8-7 8 7v12h-6v-8h-4v8H4z',
- 'M3 5h18v4H3zM3 12h14v3H3zM3 18h10v3H3z',
- 'M13 1L3 14h7l-1 9 12-14h-8z'
-];
-const masks=new Map(),strands=new Map();
-for(const path of paths){
- const mask=document.createElement('canvas');mask.width=mask.height=48;
- const g=mask.getContext('2d');g.scale(2,2);g.fillStyle='white';g.fill(new Path2D(path));masks.set(path,mask)
+// FY master artwork, slides 74–79. Preserve each SVG's original proportions.
+const strands = new Map([
+ [3, ["p78-signal-navigation-18", "p76-lifestyle-01", "p76-lifestyle-22", "p75-apps-35", null, "p75-apps-36", "p79-vehicle-03", "p75-apps-34", "p74-driving-40"]],
+ [15, ["p76-lifestyle-08", "p76-lifestyle-42", "p75-apps-06", "p78-signal-navigation-04", "p79-vehicle-07", "p76-lifestyle-10", "p75-apps-38", "p76-lifestyle-27", "p75-apps-26"]],
+ [27, ["p79-vehicle-14", "p75-apps-23", "p76-lifestyle-23", "p74-driving-36", "p75-apps-44", "p78-signal-navigation-21", "p76-lifestyle-18", "p75-apps-43", "p74-driving-09"]]
+]);
+for(const [j,files] of strands){
+ strands.set(j,files.map(file=>{
+  if(!file)return $('.brand img');
+  const img=new Image();
+  img.src='assets/icons/'+file+'.svg';
+  return img;
+ }));
 }
-for(const j of [3,15,27])strands.set(j,paths.map((_,i)=>paths[(i+j/3)%paths.length]));
+// Cache white silhouettes without altering the source files or header logo.
+const masks=new Map();
+Promise.allSettled([...strands.values()].flat().map(async img=>{
+ await img.decode();
+ const mask=document.createElement('canvas');
+ mask.width=mask.height=64;
+ const c=mask.getContext('2d');
+ c.drawImage(img,0,0,64,64);
+ c.globalCompositeOperation='source-in';
+ c.fillStyle='#fff';c.fillRect(0,0,64,64);
+ masks.set(img,mask);
+})).then(()=>draw());
 function wave(u,z,t){
  let a=u*6.65-z*3.7+t*.33,b=u*9.4+z*4.3-t*.45;
  let v=.776+.38*z-.166*cos(a)-.08*cos(b)-.052*sin(14*u+z*2+t*.36);
@@ -89,7 +108,7 @@ function wave(u,z,t){
  const floor=.37+center*(.37+.05*sin(a)+.21*z);
  return (v+floor+Math.hypot(v-floor,.065))/2;
 }
-const colors=[[115,115,210],[151,150,249],[190,188,253],[172,196,252],[210,235,148],[219,244,76],[187,219,63]];
+const colors=[[102,103,203],[131,130,240],[161,157,247],[141,171,243],[182,219,118],[203,231,55],[171,204,46]];
 const palette=Array.from({length:256},(_,i)=>{
  let s=i/256*6,j=Math.floor(s);return 'rgb('+colors[j].map((v,k)=>Math.round(v+(colors[j+1][k]-v)*(s-j))).join(',')+')'
 });
@@ -128,7 +147,7 @@ function draw(){
  }
  if(y>h+6)continue;
  const radius=Math.min(2.05,scale*(1.12+.75*z*z)*(1+.09*sin(u*7+t)));
- ctx.globalAlpha=Math.min(1,.34+z*1.65)*(.89+.11*sin(i*72+j*91));
+ ctx.globalAlpha=Math.min(1,.49+z*1.52)*(.92+.08*sin(i*72+j*91));
  ctx.fillStyle=palette[Math.max(0,Math.min(255,Math.floor(115+98*sin(u*6-z*4+t*.29+2.7)+47*cos(9*u+z*4-t*.26)+14*cos(i*78+j*33))))];
  ctx.beginPath();ctx.arc(x,y,radius,0,2*PI);ctx.fill()
  }
@@ -140,7 +159,8 @@ function dot({x,y,r,icon,color,strength}){
  ctx.globalAlpha=strength;
  ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,2*PI);ctx.fill();
 
- const width=r*1.16,height=width;
+ const factor=r*1.16/Math.max(icon.naturalWidth,icon.naturalHeight);
+ const width=icon.naturalWidth*factor,height=icon.naturalHeight*factor;
  ctx.globalAlpha=.94*strength;
  ctx.drawImage(masks.get(icon),x-width/2,y-height/2,width,height);
 }
