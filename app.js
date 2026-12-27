@@ -286,7 +286,7 @@ function setupKnowledgeMap(){
   names.forEach((title,j)=>{
    const dot=document.createElement('button');
    dot.className='module-dot';
-   dot.title=title;
+   dot.dataset.name=title;
    dot.setAttribute('aria-label',name+' · '+title);
    dot.dataset.topic=parent;
    dot.style.setProperty('--dot-size',(6+j%4)+'px');
@@ -322,6 +322,22 @@ function setupKnowledgeMap(){
  let width,height,zoom=1,panX=0,panY=0,raf=0,held=null,gesture=null;
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
  const pointers=new Map();
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let selected=null,hover=null,zoomFrame=0,goal=1;
+ for(const n of nodes)if(n.parent!=null){
+  const degree=links.filter(l=>l.a===n||l.b===n).length;
+  n.el.style.setProperty('--dot-size',(5.5+Math.sqrt(degree-1)*2)+'px')
+ }
+ function glide(factor,x=width/2,y=height/2){
+  goal=clamp((zoomFrame?goal:zoom)*factor,.6,2.5);
+  cancelAnimationFrame(zoomFrame);
+  function tick(){
+   const done=reduced.matches||Math.abs(goal-zoom)<.002;
+   changeZoom((done?goal:zoom+(goal-zoom)*.26)/zoom,x,y);
+   zoomFrame=done?0:requestAnimationFrame(tick)
+  }
+  tick()
+ }
  function paint(){
   for(const n of nodes){
    n.el.style.left=n.x+'px';n.el.style.top=n.y+'px'
@@ -345,15 +361,17 @@ function setupKnowledgeMap(){
  // Show short, distinct links in the overview. Reveal finer links on selection.
  function pruneCrossings(){
   const ranked=links.filter(l=>l.a.parent!=null).sort((a,b)=>a.length-b.length);
-  const degree=Array(hub).fill(0),pairs=new Set();
+  const degree=Array(hub).fill(0),pairs=new Map();let count=0;
   for(const {a,b,el} of ranked){
    const i=a.parent,j=b.parent,key=i+'-'+j;
-   const show=pairs.size<15&&!pairs.has(key)&&degree[i]<3&&degree[j]<3;
+   const show=count<(width<535?29:38)&&(pairs.get(key)||0)<3&&degree[i]<10&&degree[j]<10;
    el.classList.toggle('overview',show);
-   if(show){pairs.add(key);degree[i]++;degree[j]++}
+   if(show){count++;pairs.set(key,(pairs.get(key)||0)+1);degree[i]++;degree[j]++}
   }
  }
  function layout(){
+  cancelAnimationFrame(zoomFrame);zoomFrame=0;
+  cancelAnimationFrame(raf);raf=0;
   width=map.clientWidth;height=map.clientHeight;
   const arrangement=width<535?narrow:desktop;
   nodes.forEach((n,i)=>{
@@ -361,7 +379,7 @@ function setupKnowledgeMap(){
     n.x=width*arrangement[i][0]/100;n.y=height*arrangement[i][1]/100;
    }else{
     const base=nodes[n.parent],small=width<535;
-    const angle=-.52+(n.j+.5)*(Math.PI+1.04)/n.count;
+    const angle=n.j*2.4+n.parent*1.7;
     const reach=.64+.36*((n.j*7+n.parent*3)%11)/10;
     n.x=base.x+Math.cos(angle)*reach*Math.min(width*(small?.16:.106),95);
     n.y=base.y-Math.sin(angle)*reach*height*(small?.117:.146);
@@ -369,10 +387,24 @@ function setupKnowledgeMap(){
    n.fixed=false;n.homeX=n.x;n.homeY=n.y;
    n.vx=n.vy=0;
   });
+  for(const l of links){
+   const {a,b}=l;
+   const d=Math.hypot(a.x-b.x,a.y-b.y);
+   l.rest=a.parent!=null?Math.max(48,d*.61):a===nodes[hub]?d*.83:Math.max(38,(52+b.j%5*9)*Math.min(1,width/650));
+  }
+  for(let i=0;i<130;i++)simulate();
   for(const l of links)l.length=Math.hypot(l.a.x-l.b.x,l.a.y-l.b.y);
   pruneCrossings();zoom=1;panX=panY=0;view();paint()
  }
  function choose(key,leaf){
+  selected=key==='all'?null:leaf;hover=null;highlight(selected);
+  for(const b of all('.vault [data-topic]')){
+   const active=b.classList.contains('module-dot')?b===selected:b.dataset.topic===key;
+   b.setAttribute('aria-pressed',String(active))
+  }
+ }
+ function highlight(leaf){
+  const key=leaf?.dataset.topic||'all';
   const current=key==='all'?null:nodes[Number(key)];
   const related=new Set();
   const focus=leaf?.classList.contains('module-dot')?nodes[leaf.dataset.vertex]:null;
@@ -399,49 +431,69 @@ function setupKnowledgeMap(){
    el.classList.toggle('lit',on)
   }
   for(const n of nodes)n.el.classList.toggle('muted',!!current&&!related.has(n)&&n!==nodes[hub]);
-  all('.vault [data-topic]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.topic===key)));
-  const module=leaf?.classList.contains('module-dot')?leaf:null;
-  for(const n of nodes.slice(hub+1))n.el.setAttribute('aria-pressed',String(n.el===module));
+  for(const n of nodes)n.el.classList.toggle('previewing',n===focus||(!focus&&n===current));
  }
- // Apply spring forces along the graph, with repulsion to keep labels apart.
- function step(){
-  raf=0;
-  for(const {a,b,length} of links){
-   const dx=b.x-a.x,dy=b.y-a.y;
-   const k=(a.parent!=null ? .009 : .042)*(1-length/Math.max(1,Math.hypot(dx,dy)));
-   a.vx+=dx*k;a.vy+=dy*k;b.vx-=dx*k;b.vy-=dy*k
+ function preview(target){
+  if(target===hover)return;
+  hover=target;highlight(hover||selected)
+ }
+ map.addEventListener('pointermove',e=>{
+  if(!pointers.size&&e.pointerType==='mouse')preview(e.target.closest('[data-vertex]'))
+ });
+ map.addEventListener('pointerleave',()=>{if(!held)preview(null)});
+ function simulate(){
+  for(const {a,b,rest} of links){
+   const dx=b.x-a.x,dy=b.y-a.y,d=Math.max(.01,Math.hypot(dx,dy));
+   const k=(a.parent!=null ? .005 : a===nodes[hub] ? .016 : .052)*(1-rest/d);
+   const bias=a===nodes[hub] ? .45 : a.parent==null ? .16 : .5;
+   a.vx+=dx*k*bias;a.vy+=dy*k*bias;
+   b.vx-=dx*k*(1-bias);b.vy-=dy*k*(1-bias)
   }
   for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
    const b=nodes[j];
    const a=nodes[i],dx=b.x-a.x,dy=b.y-a.y;
-   const d=Math.max(1,Math.hypot(dx,dy)),min=i>hub?15:j>hub?31:width<535?62:92;
-   if(d<min){
-    const k=.19*(min-d)/d;
-    a.vx-=dx*k;a.vy-=dy*k;b.vx+=dx*k;b.vy+=dy*k
+   const d2=dx*dx+dy*dy;
+   if(d2>40000)continue;
+   const d=Math.sqrt(d2)||.01,small=width<535;
+   const min=i>hub?(small?15:23):j>hub?(small?27:35):(small?78:125);
+   const k=(Math.max(0,min-d)*.12+min*min*.052/(d2+16))/d;
+   const weight=i<=hub&&j>hub ? .12 : .5;
+   a.vx-=dx*k*weight;a.vy-=dy*k*weight;
+   b.vx+=dx*k*(1-weight);b.vy+=dy*k*(1-weight);
+   if(i<hub&&j>hub&&dy>12&&dy<50){
+    const edge=clamp(((small?37:43)-Math.abs(dx))/10,0,1);
+    b.vy+=(dy<30?12-dy:50-dy)*.18*edge
    }
   }
   let speed=0;
   for(const n of nodes){
    if(n===held||n.fixed){n.vx=n.vy=0;continue}
-   n.vx=(n.vx+(n.homeX-n.x)*.023)*.78;n.vy=(n.vy+(n.homeY-n.y)*.023)*.78;
+   const main=n.parent==null,gravity=main ? .018 : .00065;
+   n.vx=(n.vx+((main?n.homeX:width/2)-n.x)*gravity)*.81;
+   n.vy=(n.vy+((main?n.homeY:height/2)-n.y)*gravity)*.81;
    const pad=n.parent==null?37:9;
    const x=clamp(n.x+n.vx,pad,width-pad),y=clamp(n.y+n.vy,pad,height-pad);
    speed=Math.max(speed,Math.abs(x-n.x),Math.abs(y-n.y));n.x=x;n.y=y
   }
-  paint();
-  if(speed>.025||held)raf=requestAnimationFrame(step)
+  return speed
  }
- function wake(){if(!raf)raf=requestAnimationFrame(step)}
+ // Fixed integration steps keep movement consistent across refresh rates.
+ let last=0,settleUntil=0;
+ function step(time){
+  raf=0;
+  const ticks=clamp(Math.floor((time-last)/10),0,5);
+  let speed=1;
+  for(let i=0;i<ticks;i++)speed=simulate();
+  if(ticks){last=Math.max(last+ticks*10,time-10);paint()}
+  if((speed>.025&&time<settleUntil)||held)raf=requestAnimationFrame(step)
+ }
+ function wake(){settleUntil=performance.now()+1600;if(!raf){last=performance.now()-10;raf=requestAnimationFrame(step)}}
  function release(){
-  if(held){
-   if(gesture?.moved){
-    const dx=held.x-held.homeX,dy=held.y-held.homeY;
-    held.fixed=true;held.homeX=held.x;held.homeY=held.y;
-    for(const n of nodes)if(!n.fixed&&n.parent===nodes.indexOf(held)){
-     n.homeX=clamp(n.homeX+dx,9,width-9);n.homeY=clamp(n.homeY+dy,9,height-9)
-    }
-   }
-   held.el.classList.remove('held');held=null;wake()}
+  if(!held)return;
+  if(gesture?.moved){
+   held.fixed=true;held.homeX=held.x;held.homeY=held.y;
+  }
+  held.el.classList.remove('held');held=null;preview(null);if(gesture?.moved)wake()
  }
  function locationOf(e){
   const box=map.getBoundingClientRect();return {x:e.clientX-box.left,y:e.clientY-box.top}
@@ -452,6 +504,7 @@ function setupKnowledgeMap(){
  }
  map.addEventListener('pointerdown',e=>{
   if(e.button!==0||pointers.size>=2)return;
+  cancelAnimationFrame(zoomFrame);zoomFrame=0;
   const pos=locationOf(e),target=e.target.closest('[data-vertex]');
   pointers.set(e.pointerId,pos);map.setPointerCapture(e.pointerId);
   if(!target)map.focus({preventScroll:true});
@@ -481,15 +534,17 @@ function setupKnowledgeMap(){
  });
  function finish(e){
   if(!pointers.delete(e.pointerId))return;
-  if(!gesture.moved&&gesture.target&&e.type==='pointerup')activate(gesture.target);
+  if(!gesture.moved&&e.type==='pointerup'){
+   if(gesture.target)activate(gesture.target);else choose('all')
+  }
   release();
   gesture=pointers.size?{start:[...pointers.values()][0],px:panX,py:panY,moved:true}:null
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])map.addEventListener(type,finish);
  map.addEventListener('wheel',e=>{
   const factor=Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-120,120)*.002);
-  if(!e.ctrlKey&&!e.metaKey&&!map.matches(':focus-within'))return;
-  e.preventDefault();const p=locationOf(e);changeZoom(factor,p.x,p.y)
+  if(!e.ctrlKey&&!e.metaKey&&!map.matches(':focus-within')&&!e.target.closest('[data-vertex]'))return;
+  e.preventDefault();const p=locationOf(e);glide(factor,p.x,p.y)
  },{passive:false});
  function directory(open){toggle.setAttribute('aria-expanded',open);toggle.textContent=open?'收起':'知识目录'}
  toggle.onclick=()=>directory(toggle.getAttribute('aria-expanded')!=='true');
@@ -503,10 +558,16 @@ function setupKnowledgeMap(){
  });
  $('.vault').addEventListener('keydown',e=>{
   if(e.key==='Escape'){directory(false);choose('all')}
+  if(!map.contains(e.target))return;
+  const move={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+  if(move){
+   const distance=e.shiftKey?84:28;
+   panX+=move[0]*distance;panY+=move[1]*distance;view();e.preventDefault()
+  }else if(['+','=','-'].includes(e.key)){glide(e.key==='-'?1/1.2:1.2);e.preventDefault()}
  });
- minus.onclick=()=>changeZoom(1/1.2);plus.onclick=()=>changeZoom(1.2);
+ minus.onclick=()=>glide(1/1.2);plus.onclick=()=>glide(1.2);
  reset.onclick=()=>{layout();choose('all')};
- map.tabIndex=0;map.title='拖动节点或画布，点击后滚轮缩放，双指捏合缩放';
+ map.tabIndex=0;map.setAttribute('aria-description','拖动节点或画布，滚轮或双指缩放');
  layout();choose('all');new ResizeObserver(()=>{if(width!==map.clientWidth||height!==map.clientHeight)layout()}).observe(map)
 }
 setupKnowledgeMap();

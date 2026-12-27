@@ -359,3 +359,14 @@ header .brand img{position:relative;z-index:1}
 
 #examples .tag{line-height:inherit;letter-spacing:normal;font-weight:inherit}
 #examples .tabs{margin-top:0}
+.network .cross.overview{opacity:.36}
+.network .connections .twig{stroke:#bebae5}
+.network .connections .lit{stroke-width:1.7}
+.network .connections line{transition:stroke .19s,stroke-width .19s,opacity .22s}
+.network:has(.muted) .connections line:not(.lit){opacity:.12}
+.network button.muted{opacity:.28}
+.network .topic-node.previewing{background:var(--lime)}
+.network .module-dot.previewing{z-index:4}
+.network .module-dot.previewing::after{position:absolute;bottom:100%;content:attr(data-name);font:500 12px FY,sans-serif;white-space:nowrap;padding:4px 9px;background:white;box-shadow:0 2px 12px #18224a16;border-radius:15px;pointer-events:none}
+.network .module-dot.previewing::before{background:#7468c8;transform:scale(1.45)}
+.network:has(.muted) .connections .cross:not(.overview):not(.lit){opacity:0}
