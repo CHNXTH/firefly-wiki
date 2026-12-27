@@ -242,24 +242,23 @@ installPointerLight();
 // Category and module labels follow the FYDC product index. Edges illustrate navigation.
 function setupKnowledgeMap(){
  const topics=[
-  ['车控','p79-vehicle-03','空调&香氛、座椅、车窗车锁、驾驶模式'],
-  ['基础能力','p75-apps-44','SOTA、FOTA、账号、埋点'],
+  ['车控','p79-vehicle-03','空调&香氛、座椅、车窗车锁、驾驶模式、充电、后视镜、外灯、无线充电、数字钥匙、方控、胎压、能耗管理、灯语、放电、3D车模、安全带'],
+  ['基础能力','p75-apps-44','SOTA、FOTA、账号、埋点、系统性能、恢复出厂设置、数字维保、安全&合规、FY App'],
   ['场景','p74-driving-09','智能场景&推荐、快捷场景&自定义、整车模式（C端）'],
-  ['语音&AI','p75-apps-35','TTS、语音技能、Lumo助手、AI能力'],
+  ['语音&AI','p75-apps-35','TTS、语音技能、Lumo助手、AI能力、基础能力'],
   ['生态','p76-lifestyle-22','应用商城、音视频类、娱乐&游戏类、出行服务类'],
-  ['系统应用','p75-apps-26','电话、日历、相册、播放器、用户手册'],
-  ['AD HMI','p79-vehicle-14','泊车HMI、行车HMI、主动安全HMI、AD 设置项'],
+  ['系统应用','p75-apps-26','电话、日历、相册、播放器、用户手册、天气、输入法、壁纸氛围环、推送通知、Anima、音效与均衡器、FY radio、百变小莹、界面文言'],
+  ['AD HMI','p79-vehicle-14','泊车HMI、行车HMI、主动安全HMI、AD 设置项、AD WTI'],
   ['整体','p78-signal-navigation-21','PEO产品运营、DC产品全球化'],
-  ['LBS','p78-signal-navigation-18','国内基础导航、海外基础导航、加电助手、停车助手'],
+  ['LBS','p78-signal-navigation-18','国内基础导航、海外基础导航、加电助手、停车助手、换电下单'],
   ['感知（车内）','p75-apps-43','DMS、OMS、CPD'],
-  ['感知（车外）','p74-driving-40','车外影像、开门预警、守卫模式、行车记录仪']
+  ['感知（车外）','p74-driving-40','车外影像、开门预警、守卫模式、行车记录仪、寻车助手、远程查看']
  ];
  const sources=[['assets/','图片、截图和附件'],['inbox/','待整理的资料'],['sources/','归档的原始文档']];
  const map=$('.network'),plane=$('.graph-plane'),lines=$('.connections'),toggle=$('.tree-toggle');
- const label=$('.insight strong'),explanation=$('.insight span');
  const [minus,reset,plus]=all('.zoom-tools button');
- const desktop=[[12,43],[31,76],[31,19],[50,16],[72,21],[87,44],[52,80],[70,52],[86,78],[14,78],[32,48],[51,47]];
- const narrow=[[16,14],[49,62],[50,13],[84,15],[84,37],[84,62],[17,86],[51,85],[84,86],[16,62],[16,37],[50,37]];
+ const desktop=[[15,30],[35,17],[53,17],[72,21],[89,40],[83,77],[59,78],[68,49],[36,79],[13,72],[31,48],[49,48]];
+ const narrow=[[18,20],[49,64],[50,13],[83,15],[84,39],[82,65],[16,87],[51,87],[84,87],[16,63],[17,39],[50,39]];
  const nodes=[],links=[];
  for(const [name,notes] of sources){
   const row=document.createElement('div');
@@ -280,10 +279,44 @@ function setupKnowledgeMap(){
   plane.append(node);point(node)
  });
  point($('.hub'));
- const edges=[[0,2],[0,9],[0,10],[2,3],[2,10],[3,4],[4,5],[4,7],[5,7],[5,8],[7,8],[6,8],[6,7],[1,6],[1,9],[1,10],[10,9],[11,10],[11,2],[11,3],[11,7],[11,1],[11,6],[11,4]];
+ const hub=topics.length;
+ const edges=topics.map((_,i)=>[hub,i]);
+ topics.forEach(([name,,modules],parent)=>{
+  const names=modules.split('、');
+  names.forEach((title,j)=>{
+   const dot=document.createElement('button');
+   dot.className='module-dot';
+   dot.title=title;
+   dot.setAttribute('aria-label',name+' · '+title);
+   dot.dataset.topic=parent;
+   dot.style.setProperty('--dot-size',(6+j%4)+'px');
+   plane.append(dot);
+   edges.push([parent,nodes.length]);point(dot);
+   Object.assign(nodes.at(-1),{parent,j,count:names.length});
+  });
+ });
+ // Module pairs sharing a source cited by at most ten sampled modules.
+ // Indices follow the module order in topics. Keep source documents private.
+ const shared=[
+  [15, 23],[3, 27],[0, 29],[10, 33],[11, 37],[3, 54],[7, 58],[15, 65],
+  [4, 70],[19, 29],[20, 33],[23, 39],[24, 25],[23, 59],[21, 65],[18, 53],
+  [23, 69],[23, 57],[26, 29],[25, 34],[27, 45],[27, 54],[26, 61],[25, 68],
+  [29, 34],[29, 42],[30, 52],[30, 58],[30, 69],[31, 56],[30, 65],[34, 40],
+  [34, 52],[34, 58],[37, 52],[37, 57],[50, 58],[45, 65],[39, 69],[51, 62],
+  [51, 66],[53, 65],[56, 61],[60, 68],[10, 20],[11, 27],[11, 30],[14, 33],
+  [5, 39],[11, 54],[8, 62],[9, 67],[18, 32],[22, 33],[20, 50],[18, 27],
+  [20, 60],[18, 54],[18, 68],[25, 31],[25, 47],[26, 52],[26, 60],[26, 66],
+  [31, 44],[31, 58],[35, 44],[40, 52],[46, 56],[40, 61],[39, 68],[54, 68],
+  [61, 66],[7, 21],[11, 33],[1, 42],[6, 53],[2, 62],[15, 69],[24, 31],
+  [17, 45],[20, 61],[21, 53],[35, 40],[44, 56],[40, 60],[39, 66],[53, 67],
+  [60, 66],[10, 22],[10, 45],[8, 51],[3, 62],[7, 69],[16, 45],[14, 22],
+  [7, 43],[2, 51],[3, 67],[21, 43]
+ ];
+ for(const [a,b] of shared)edges.push([hub+1+a,hub+1+b]);
  for(const [a,b] of edges){
   const el=document.createElementNS('http://www.w3.org/2000/svg','line');
-  el.classList.add('relation');lines.append(el);
+  el.classList.add(a>hub?'cross':a===hub?'relation':'twig');
+  if(a>hub)lines.prepend(el);else lines.append(el);
   links.push({a:nodes[a],b:nodes[b],el})
  }
  let width,height,zoom=1,panX=0,panY=0,raf=0,held=null,gesture=null;
@@ -313,36 +346,53 @@ function setupKnowledgeMap(){
   width=map.clientWidth;height=map.clientHeight;
   const arrangement=width<535?narrow:desktop;
   nodes.forEach((n,i)=>{
-   n.x=n.homeX=width*arrangement[i][0]/100;n.y=n.homeY=height*arrangement[i][1]/100;
+   if(i<=hub){
+    n.x=width*arrangement[i][0]/100;n.y=height*arrangement[i][1]/100;
+   }else{
+    const base=nodes[n.parent],small=width<535;
+    const angle=-.52+(n.j+.5)*(Math.PI+1.04)/n.count;
+    const reach=.64+.36*((n.j*7+n.parent*3)%11)/10;
+    n.x=base.x+Math.cos(angle)*reach*Math.min(width*(small?.16:.106),95);
+    n.y=base.y-Math.sin(angle)*reach*height*(small?.117:.146);
+   }
+   n.fixed=false;n.homeX=n.x;n.homeY=n.y;
    n.vx=n.vy=0;
   });
   for(const l of links)l.length=Math.hypot(l.a.x-l.b.x,l.a.y-l.b.y);
   zoom=1;panX=panY=0;view();paint()
  }
- function choose(key){
+ function choose(key,leaf){
   const current=key==='all'?null:nodes[Number(key)];
   const related=new Set();
+  const focus=leaf?.classList.contains('module-dot')?nodes[leaf.dataset.vertex]:null;
   for(const {a,b,el} of links){
-   const on=current===a||current===b;
+   const cross=a.parent!=null;
+   const matches=n=>focus?n===focus:current&&nodes[n.parent]===current;
+   const on=cross?matches(a)||matches(b):focus?b===focus||b===current:current===a||current===b;
+   if(cross&&on){
+    const other=matches(a)?b:a;
+    related.add(nodes[other.parent]);
+   }
    if(on){related.add(a);related.add(b)}
    el.classList.toggle('lit',on)
   }
-  for(const n of nodes)n.el.classList.toggle('muted',!!current&&!related.has(n)&&n!==nodes[11]);
+  for(const n of nodes)n.el.classList.toggle('muted',!!current&&!related.has(n)&&n!==nodes[hub]);
   all('.vault [data-topic]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.topic===key)));
-  label.textContent=current?topics[key][0]+' · 代表模块':'FYDC 座舱知识图谱 · 11 个产品大类';
-  explanation.textContent=current?topics[key][2]:'点击分类查看模块，拖动节点探索关联。连线仅作示意。';
+  const module=leaf?.classList.contains('module-dot')?leaf:null;
+  for(const n of nodes.slice(hub+1))n.el.setAttribute('aria-pressed',String(n.el===module));
  }
  // Apply spring forces along the graph, with repulsion to keep labels apart.
  function step(){
   raf=0;
   for(const {a,b,length} of links){
    const dx=b.x-a.x,dy=b.y-a.y;
-   const k=.042*(1-length/Math.max(1,Math.hypot(dx,dy)));
+   const k=(a.parent!=null ? .009 : .042)*(1-length/Math.max(1,Math.hypot(dx,dy)));
    a.vx+=dx*k;a.vy+=dy*k;b.vx-=dx*k;b.vy-=dy*k
   }
-  for(let i=0;i<nodes.length;i++)for(const b of nodes.slice(i+1)){
+  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+   const b=nodes[j];
    const a=nodes[i],dx=b.x-a.x,dy=b.y-a.y;
-   const d=Math.max(1,Math.hypot(dx,dy)),min=width<535?69:92;
+   const d=Math.max(1,Math.hypot(dx,dy)),min=i>hub?15:j>hub?31:width<535?62:92;
    if(d<min){
     const k=.19*(min-d)/d;
     a.vx-=dx*k;a.vy-=dy*k;b.vx+=dx*k;b.vy+=dy*k
@@ -350,9 +400,10 @@ function setupKnowledgeMap(){
   }
   let speed=0;
   for(const n of nodes){
-   if(n===held){n.vx=n.vy=0;continue}
+   if(n===held||n.fixed){n.vx=n.vy=0;continue}
    n.vx=(n.vx+(n.homeX-n.x)*.023)*.78;n.vy=(n.vy+(n.homeY-n.y)*.023)*.78;
-   const x=clamp(n.x+n.vx,44,width-44),y=clamp(n.y+n.vy,36,height-50);
+   const pad=n.parent==null?37:9;
+   const x=clamp(n.x+n.vx,pad,width-pad),y=clamp(n.y+n.vy,pad,height-pad);
    speed=Math.max(speed,Math.abs(x-n.x),Math.abs(y-n.y));n.x=x;n.y=y
   }
   paint();
@@ -360,7 +411,15 @@ function setupKnowledgeMap(){
  }
  function wake(){if(!raf)raf=requestAnimationFrame(step)}
  function release(){
-  if(held){held.el.classList.remove('held');held=null;wake()}
+  if(held){
+   if(gesture?.moved){
+    const dx=held.x-held.homeX,dy=held.y-held.homeY;
+    held.fixed=true;held.homeX=held.x;held.homeY=held.y;
+    for(const n of nodes)if(!n.fixed&&n.parent===nodes.indexOf(held)){
+     n.homeX=clamp(n.homeX+dx,9,width-9);n.homeY=clamp(n.homeY+dy,9,height-9)
+    }
+   }
+   held.el.classList.remove('held');held=null;wake()}
  }
  function locationOf(e){
   const box=map.getBoundingClientRect();return {x:e.clientX-box.left,y:e.clientY-box.top}
@@ -393,8 +452,9 @@ function setupKnowledgeMap(){
   if(!gesture.moved&&Math.hypot(dx,dy)<4)return;
   gesture.moved=true;
   if(held){
-   held.x=clamp(gesture.x+dx/zoom,44,width-44);
-   held.y=clamp(gesture.y+dy/zoom,36,height-50);wake()
+   const pad=held.parent==null?37:9;
+   held.x=clamp(gesture.x+dx/zoom,pad,width-pad);
+   held.y=clamp(gesture.y+dy/zoom,pad,height-pad);wake()
   }else{panX=gesture.px+dx;panY=gesture.py+dy;view()}
  });
  function finish(e){
@@ -412,19 +472,19 @@ function setupKnowledgeMap(){
  function directory(open){toggle.setAttribute('aria-expanded',open);toggle.textContent=open?'收起':'知识目录'}
  toggle.onclick=()=>directory(toggle.getAttribute('aria-expanded')!=='true');
  function activate(b){
-  choose(b.getAttribute('aria-pressed')==='true'?'all':b.dataset.topic);
-  if(b.closest('.topics')){directory(false);if(zoom!==1||panX||panY)layout()}
+  choose(b.getAttribute('aria-pressed')==='true'?'all':b.dataset.topic,b);
+  if(b.closest('.topics')){directory(false);zoom=1;panX=panY=0;view()}
  }
  $('.vault').addEventListener('click',e=>{
   const b=e.target.closest('[data-topic]');
   if(b&&(!map.contains(b)||e.detail===0))activate(b)
  });
  $('.vault').addEventListener('keydown',e=>{
-  if(e.key==='Escape'){directory(false);layout();choose('all')}
+  if(e.key==='Escape'){directory(false);choose('all')}
  });
  minus.onclick=()=>changeZoom(1/1.2);plus.onclick=()=>changeZoom(1.2);
  reset.onclick=()=>{layout();choose('all')};
  map.tabIndex=0;map.title='拖动节点或画布，点击后滚轮缩放，双指捏合缩放';
- layout();choose('all');new ResizeObserver(layout).observe(map)
+ layout();choose('all');new ResizeObserver(()=>{if(width!==map.clientWidth||height!==map.clientHeight)layout()}).observe(map)
 }
 setupKnowledgeMap();
