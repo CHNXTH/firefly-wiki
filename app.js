@@ -404,14 +404,14 @@ function setupKnowledgeMap(){
   cancelAnimationFrame(zoomFrame);zoomFrame=0;
   cancelAnimationFrame(raf);raf=0;
   width=map.clientWidth;height=map.clientHeight;
-  radius=Math.min(width,height)*.456;
+  radius=Math.min(width,height)*.46;
   nodes.forEach((n,i)=>{
    const [degrees,fraction]=polar[i]||[0,0];
    const angle=i<=hub?degrees*Math.PI/180:(i-hub)*2.39996323;
    const r=radius*(i<=hub?fraction:Math.sqrt((i-hub-.5)/(nodes.length-hub-1)));
    n.x=width/2+Math.cos(angle)*r;
    n.y=height/2+Math.sin(angle)*r;
-   n.fixed=false;n.homeX=n.x;n.homeY=n.y;
+   n.rim=null;n.fixed=false;n.homeX=n.x;n.homeY=n.y;
    n.vx=n.vy=0;
   });
   for(const l of links){
@@ -419,7 +419,19 @@ function setupKnowledgeMap(){
    const d=Math.hypot(a.x-b.x,a.y-b.y);
    l.rest=l.extra?null:b.source?radius*.158:a.parent!=null?radius*.73:a===nodes[hub]?d:radius*(.29+.045*(b.j%5));
   }
-  for(let i=0;i<130;i++)simulate();
+  for(let i=0;i<90;i++)simulate();
+  // Spread the outermost dots around the perimeter without changing their angular order.
+  const rim=nodes.slice(hub+1).map(n=>{
+   const x=n.x-width/2,y=n.y-height/2;
+   return {n,d:Math.hypot(x,y),angle:Math.atan2(y,x)}
+  }).sort((a,b)=>b.d-a.d).slice(0,36).sort((a,b)=>a.angle-b.angle);
+  const gap=2*Math.PI/rim.length;
+  const start=rim.reduce((sum,v,i)=>sum+v.angle-gap*i,0)/rim.length;
+  rim.forEach(({n},i)=>{
+   const theta=start+gap*i,r=radius*(.982+.013*Math.sin(i*2.4));
+   n.rim={x:width/2+r*Math.cos(theta),y:height/2+r*Math.sin(theta)}
+  });
+  for(let i=0;i<80;i++)simulate();
   for(const l of links)if(l.extra)l.rest=Math.hypot(l.a.x-l.b.x,l.a.y-l.b.y);
   zoom=1;panX=panY=0;view();paint()
  }
@@ -456,7 +468,7 @@ function setupKnowledgeMap(){
   for(const {a,b,rest,extra} of links){
    if(rest===null)continue;
    const dx=b.x-a.x,dy=b.y-a.y,d=Math.max(.01,Math.hypot(dx,dy));
-   const k=(extra ? .002 : b.source ? .024 : a.parent!=null ? .0025 : a===nodes[hub] ? .016 : .027)*(1-rest/d);
+   const k=(extra ? .002 : b.source ? .012 : a.parent!=null ? .0015 : a===nodes[hub] ? .016 : .016)*(1-rest/d);
    const bias=a===nodes[hub] ? .45 : a.parent==null ? .16 : .5;
    a.vx+=dx*k*bias;a.vy+=dy*k*bias;
    b.vx-=dx*k*(1-bias);b.vy-=dy*k*(1-bias)
@@ -467,25 +479,32 @@ function setupKnowledgeMap(){
    const d2=dx*dx+dy*dy;
    if(d2>40000)continue;
    const d=Math.sqrt(d2)||.01,small=width<535;
-   const min=i>hub?radius*(b.source ? .166 : .19):j>hub?Math.max(27,radius*.18):Math.max(63,radius*.46);
-   const k=(Math.max(0,min-d)*.12+min*min*.145/(d2+16))/d;
+   const min=i>hub?radius*(b.source ? .16 : .178):j>hub?Math.max(27,radius*.18):Math.max(63,radius*.46);
+   const k=(Math.max(0,min-d)*.12+min*min*.16/(d2+16))/d;
    const weight=i<=hub&&j>hub ? .12 : .5;
    a.vx-=dx*k*weight;a.vy-=dy*k*weight;
    b.vx+=dx*k*(1-weight);b.vy+=dy*k*(1-weight);
-   if(i<hub&&j>hub&&dy>12&&dy<50){
-    const edge=clamp(((small?37:43)-Math.abs(dx))/10,0,1);
-    b.vy+=(dy<30?12-dy:50-dy)*.18*edge
+   if(i<hub&&j>hub&&dy>10&&dy<54){
+    const halfLabel=topics[i][0].length*(small?6:7)+12;
+    const edge=clamp((halfLabel-Math.abs(dx))/9,0,1);
+    const bottom=small?43:52;
+    b.vy+=(dy<bottom*.6?10-dy:bottom-dy)*.28*edge
    }
   }
   let speed=0;
   for(const n of nodes){
    if(n===held||n.fixed){n.vx=n.vy=0;continue}
-   const main=n.parent==null,gravity=main ? .043 : .00035;
+   const main=n.parent==null,gravity=main ? .052 : .0011;
    n.vx=(n.vx+((main?n.homeX:width/2)-n.x)*gravity)*.81;
    n.vy=(n.vy+((main?n.homeY:height/2)-n.y)*gravity)*.81;
+   if(n.rim){
+    n.vx+=(n.rim.x-n.x)*.18;
+    n.vy+=(n.rim.y-n.y)*.18
+   }
    // Soft circular boundary allows dragging beyond the initial silhouette.
    const dx=n.x-width/2,dy=n.y-height/2,d=Math.hypot(dx,dy);
-   const pull=Math.max(0,d-radius+(main?19:0))*.34/Math.max(1,d);
+   const limit=main?radius-19:n.rim?radius:radius*.86;
+   const pull=Math.max(0,d-limit)*.29/Math.max(1,d);
    n.vx-=dx*pull;n.vy-=dy*pull;
    const pad=n.parent==null?37:9;
    const x=clamp(n.x+n.vx,pad,width-pad),y=clamp(n.y+n.vy,pad,height-pad);
