@@ -239,72 +239,192 @@ function installPointerLight(){
 }
 installPointerLight();
 
-// A small illustrative graph. The topic list and the graph share one selection.
+// Category and module labels follow the FYDC product index. Edges illustrate navigation.
 function setupKnowledgeMap(){
  const topics=[
-  ['产品需求','p76-lifestyle-01',23,24,'什么时候应该提醒用户充电？','从需求文档找到触发条件，再对照评审纪要，了解阈值为何调整。'],
-  ['交互设计','p75-apps-23',73,21,'充电提醒出现在哪里？','从设计稿查看提醒的位置与文案，再回到需求文档核对显示时机。'],
-  ['工程验证','p79-vehicle-03',84,62,'怎样确认提醒按预期出现？','对照需求中的触发条件和测试用例，检查临界电量下的实测记录。'],
-  ['项目计划','p76-lifestyle-08',48,78,'调整后的提醒计划在哪一版交付？','从评审纪要查到变更决定，再对照版本计划和发布记录，区分计划与实际交付。'],
-  ['用户反馈','p75-apps-36',15,65,'用户为什么觉得提醒太频繁？','把反馈中的使用场景与触发规则对照，再查设计稿里有哪些关闭方式。']
+  ['车控','p79-vehicle-03','空调&香氛、座椅、车窗车锁、驾驶模式'],
+  ['基础能力','p75-apps-44','SOTA、FOTA、账号、埋点'],
+  ['场景','p74-driving-09','智能场景&推荐、快捷场景&自定义、整车模式（C端）'],
+  ['语音&AI','p75-apps-35','TTS、语音技能、Lumo助手、AI能力'],
+  ['生态','p76-lifestyle-22','应用商城、音视频类、娱乐&游戏类、出行服务类'],
+  ['系统应用','p75-apps-26','电话、日历、相册、播放器、用户手册'],
+  ['AD HMI','p79-vehicle-14','泊车HMI、行车HMI、主动安全HMI、AD 设置项'],
+  ['整体','p78-signal-navigation-21','PEO产品运营、DC产品全球化'],
+  ['LBS','p78-signal-navigation-18','国内基础导航、海外基础导航、加电助手、停车助手'],
+  ['感知（车内）','p75-apps-43','DMS、OMS、CPD'],
+  ['感知（车外）','p74-driving-40','车外影像、开门预警、守卫模式、行车记录仪']
  ];
- const map=$('.network'),lines=$('.connections'),list=$('.topics'),label=$('.insight strong'),explanation=$('.insight span');
- const edges=[[0,1],[0,4],[1,2],[2,3],[3,4]];
- const nodes=[];
- function edge(a,b,extra=''){
-  const el=document.createElementNS('http://www.w3.org/2000/svg','line');
-  for(const [key,value] of Object.entries({x1:a[0],y1:a[1],x2:b[0],y2:b[1]}))el.setAttribute(key,value+'%');
-  if(extra)el.classList.add(extra);
-  lines.append(el);
-  return el;
+ const sources=[['assets/','图片、截图和附件'],['inbox/','待整理的资料'],['sources/','归档的原始文档']];
+ const map=$('.network'),plane=$('.graph-plane'),lines=$('.connections'),toggle=$('.tree-toggle');
+ const label=$('.insight strong'),explanation=$('.insight span');
+ const [minus,reset,plus]=all('.zoom-tools button');
+ const desktop=[[12,43],[31,76],[31,19],[50,16],[72,21],[87,44],[52,80],[70,52],[86,78],[14,78],[32,48],[51,47]];
+ const narrow=[[16,14],[49,62],[50,13],[84,15],[84,37],[84,62],[17,86],[51,85],[84,86],[16,62],[16,37],[50,37]];
+ const nodes=[],links=[];
+ for(const [name,notes] of sources){
+  const row=document.createElement('div');
+  row.innerHTML='<b>'+name+'</b><small>'+notes+'</small>';
+  $('#sources').append(row);
  }
- topics.forEach(([name,file,x,y],i)=>{
+ function point(el){
+  el.dataset.vertex=nodes.length;
+  nodes.push({el,x:0,y:0,vx:0,vy:0});
+ }
+ topics.forEach(([name,file],i)=>{
   const item=document.createElement('button');
   item.dataset.topic=i;
-  item.innerHTML='<img alt="" src="assets/icons/'+file+'.svg"><span>'+name+'</span>';
-  list.append(item);
+  item.innerHTML='<img draggable="false" alt="" src="assets/icons/'+file+'.svg"><span>'+name+'</span>';
+  $('#knowledge').append(item);
   const node=item.cloneNode(true);
   node.className='topic-node';
-  node.style.left=x+'%';node.style.top=y+'%';
-  map.append(node);
-  const spoke=edge([50,46],[x,y]);
-  nodes.push({node,item,spoke});
-  // Satellite dots suggest source notes without exposing actual file names.
-  for(let j=0;j<5;j++){
-   const angle=Math.atan2(y-46,(x-50)*2)+(j-2)*.74;
-   const reach=[8,10,8,10,8][j];
-   const end=[x+Math.cos(angle)*reach,y+Math.sin(angle)*reach*1.68];
-   if(end[1]>y+5 && Math.abs(end[0]-x)<6)continue;
-   const leaf=document.createElement('i');
-   leaf.style.left=end[0]+'%';leaf.style.top=end[1]+'%';
-   leaf.className='leaf leaf-'+j;leaf.setAttribute('aria-hidden','true');
-   map.append(leaf);
-   edge([x,y],end,'branch');
+  plane.append(node);point(node)
+ });
+ point($('.hub'));
+ const edges=[[0,2],[0,9],[0,10],[2,3],[2,10],[3,4],[4,5],[4,7],[5,7],[5,8],[7,8],[6,8],[6,7],[1,6],[1,9],[1,10],[10,9],[11,10],[11,2],[11,3],[11,7],[11,1],[11,6],[11,4]];
+ for(const [a,b] of edges){
+  const el=document.createElementNS('http://www.w3.org/2000/svg','line');
+  el.classList.add('relation');lines.append(el);
+  links.push({a:nodes[a],b:nodes[b],el})
+ }
+ let width,height,zoom=1,panX=0,panY=0,raf=0,held=null,gesture=null;
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ const pointers=new Map();
+ function paint(){
+  for(const n of nodes){
+   n.el.style.left=n.x+'px';n.el.style.top=n.y+'px'
+  }
+  for(const {a,b,el} of links){
+   el.setAttribute('x1',a.x);el.setAttribute('y1',a.y);el.setAttribute('x2',b.x);el.setAttribute('y2',b.y)
+  }
+ }
+ function view(){
+  panX=clamp(panX,-width*zoom+width*.25,width*.75);
+  panY=clamp(panY,-height*zoom+height*.25,height*.75);
+  plane.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';
+  reset.textContent=Math.round(zoom*100)+'%';
+  minus.disabled=zoom<=.6;plus.disabled=zoom>=2.5
+ }
+ function changeZoom(factor,x=width/2,y=height/2){
+  const next=clamp(zoom*factor,.6,2.5);
+  panX=x-(x-panX)*next/zoom;panY=y-(y-panY)*next/zoom;
+  zoom=next;view()
+ }
+ function layout(){
+  width=map.clientWidth;height=map.clientHeight;
+  const arrangement=width<535?narrow:desktop;
+  nodes.forEach((n,i)=>{
+   n.x=n.homeX=width*arrangement[i][0]/100;n.y=n.homeY=height*arrangement[i][1]/100;
+   n.vx=n.vy=0;
+  });
+  for(const l of links)l.length=Math.hypot(l.a.x-l.b.x,l.a.y-l.b.y);
+  zoom=1;panX=panY=0;view();paint()
+ }
+ function choose(key){
+  const current=key==='all'?null:nodes[Number(key)];
+  const related=new Set();
+  for(const {a,b,el} of links){
+   const on=current===a||current===b;
+   if(on){related.add(a);related.add(b)}
+   el.classList.toggle('lit',on)
+  }
+  for(const n of nodes)n.el.classList.toggle('muted',!!current&&!related.has(n)&&n!==nodes[11]);
+  all('.vault [data-topic]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.topic===key)));
+  label.textContent=current?topics[key][0]+' · 代表模块':'FYDC 座舱知识图谱 · 11 个产品大类';
+  explanation.textContent=current?topics[key][2]:'点击分类查看模块，拖动节点探索关联。连线仅作示意。';
+ }
+ // Apply spring forces along the graph, with repulsion to keep labels apart.
+ function step(){
+  raf=0;
+  for(const {a,b,length} of links){
+   const dx=b.x-a.x,dy=b.y-a.y;
+   const k=.042*(1-length/Math.max(1,Math.hypot(dx,dy)));
+   a.vx+=dx*k;a.vy+=dy*k;b.vx-=dx*k;b.vy-=dy*k
+  }
+  for(let i=0;i<nodes.length;i++)for(const b of nodes.slice(i+1)){
+   const a=nodes[i],dx=b.x-a.x,dy=b.y-a.y;
+   const d=Math.max(1,Math.hypot(dx,dy)),min=width<535?69:92;
+   if(d<min){
+    const k=.19*(min-d)/d;
+    a.vx-=dx*k;a.vy-=dy*k;b.vx+=dx*k;b.vy+=dy*k
+   }
+  }
+  let speed=0;
+  for(const n of nodes){
+   if(n===held){n.vx=n.vy=0;continue}
+   n.vx=(n.vx+(n.homeX-n.x)*.023)*.78;n.vy=(n.vy+(n.homeY-n.y)*.023)*.78;
+   const x=clamp(n.x+n.vx,44,width-44),y=clamp(n.y+n.vy,36,height-50);
+   speed=Math.max(speed,Math.abs(x-n.x),Math.abs(y-n.y));n.x=x;n.y=y
+  }
+  paint();
+  if(speed>.025||held)raf=requestAnimationFrame(step)
+ }
+ function wake(){if(!raf)raf=requestAnimationFrame(step)}
+ function release(){
+  if(held){held.el.classList.remove('held');held=null;wake()}
+ }
+ function locationOf(e){
+  const box=map.getBoundingClientRect();return {x:e.clientX-box.left,y:e.clientY-box.top}
+ }
+ function pinch(){
+  const [a,b]=pointers.values();
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
+ }
+ map.addEventListener('pointerdown',e=>{
+  if(e.button!==0||pointers.size>=2)return;
+  const pos=locationOf(e),target=e.target.closest('[data-vertex]');
+  pointers.set(e.pointerId,pos);map.setPointerCapture(e.pointerId);
+  if(!target)map.focus({preventScroll:true});
+  if(pointers.size===2){release();gesture={pinch:pinch(),moved:true};return}
+  gesture={start:pos,px:panX,py:panY,target,moved:false};
+  if(target){
+   held=nodes[target.dataset.vertex];target.classList.add('held');
+   gesture.x=held.x;gesture.y=held.y
   }
  });
- const links=edges.map(([i,j])=>edge(topics[i].slice(2,4),topics[j].slice(2,4),'relation'));
- function choose(key){
-  const current=key==='all'?-1:Number(key);
-  const allShown=current===-1;
-  const related=new Set();
-  links.forEach((line,i)=>{
-   const on=edges[i].includes(current);
-   if(on)edges[i].forEach(n=>related.add(n));
-   line.classList.toggle('lit',on);
-  });
-  nodes.forEach(({node,spoke},i)=>{
-   node.classList.toggle('muted',!allShown&&!related.has(i));
-   spoke.classList.toggle('lit',i===current);
-  });
-  all('.vault [data-topic]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.topic===key)));
-  label.textContent=allShown?'一条充电提醒，关联哪些资料？':topics[current][4];
-  explanation.textContent=allShown?'点击分类，查看这项需求从用户反馈到工程验证的相关资料。':topics[current][5];
+ map.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId))return;
+  const p=locationOf(e);pointers.set(e.pointerId,p);
+  if(pointers.size===2){
+   const prev=gesture.pinch,next=pinch();
+   panX+=next.x-prev.x;panY+=next.y-prev.y;
+   changeZoom(next.d/prev.d,next.x,next.y);gesture.pinch=next;return
+  }
+  const dx=p.x-gesture.start.x,dy=p.y-gesture.start.y;
+  if(!gesture.moved&&Math.hypot(dx,dy)<4)return;
+  gesture.moved=true;
+  if(held){
+   held.x=clamp(gesture.x+dx/zoom,44,width-44);
+   held.y=clamp(gesture.y+dy/zoom,36,height-50);wake()
+  }else{panX=gesture.px+dx;panY=gesture.py+dy;view()}
+ });
+ function finish(e){
+  if(!pointers.delete(e.pointerId))return;
+  if(!gesture.moved&&gesture.target&&e.type==='pointerup')activate(gesture.target);
+  release();
+  gesture=pointers.size?{start:[...pointers.values()][0],px:panX,py:panY,moved:true}:null
+ }
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])map.addEventListener(type,finish);
+ map.addEventListener('wheel',e=>{
+  const factor=Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-120,120)*.002);
+  if(!e.ctrlKey&&!e.metaKey&&!map.matches(':focus-within'))return;
+  e.preventDefault();const p=locationOf(e);changeZoom(factor,p.x,p.y)
+ },{passive:false});
+ function directory(open){toggle.setAttribute('aria-expanded',open);toggle.textContent=open?'收起':'知识目录'}
+ toggle.onclick=()=>directory(toggle.getAttribute('aria-expanded')!=='true');
+ function activate(b){
+  choose(b.getAttribute('aria-pressed')==='true'?'all':b.dataset.topic);
+  if(b.closest('.topics')){directory(false);if(zoom!==1||panX||panY)layout()}
  }
  $('.vault').addEventListener('click',e=>{
-  const button=e.target.closest('[data-topic]');
-  if(button)choose(button.getAttribute('aria-pressed')==='true'?'all':button.dataset.topic);
+  const b=e.target.closest('[data-topic]');
+  if(b&&(!map.contains(b)||e.detail===0))activate(b)
  });
- $('.vault').addEventListener('keydown',e=>{if(e.key==='Escape')choose('all')});
- choose('all');
+ $('.vault').addEventListener('keydown',e=>{
+  if(e.key==='Escape'){directory(false);layout();choose('all')}
+ });
+ minus.onclick=()=>changeZoom(1/1.2);plus.onclick=()=>changeZoom(1.2);
+ reset.onclick=()=>{layout();choose('all')};
+ map.tabIndex=0;map.title='拖动节点或画布，点击后滚轮缩放，双指捏合缩放';
+ layout();choose('all');new ResizeObserver(layout).observe(map)
 }
 setupKnowledgeMap();
