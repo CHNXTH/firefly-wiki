@@ -351,7 +351,8 @@ header .brand img{position:relative;z-index:1}
  .network .hub{width:36px;height:36px}
  .network .hub img{width:18px;height:18px}
 }
-.network .connections .cross{stroke:#a69edb;stroke-width:.85;opacity:.34;transition:opacity .25s}
-.network:has(.muted) .cross{opacity:.09}
-.network .connections .cross.lit{stroke:#8377d5;stroke-width:1.4;opacity:.85}
+.network .connections .cross{stroke:#a69edb;stroke-width:1;opacity:0;transition:opacity .25s}
+.network .cross.overview{opacity:.46}
+.network:has(.muted) .cross.overview{opacity:.07}
+.network .connections .cross.lit{stroke:#8377d5;stroke-width:1.35;opacity:.82}
 .network .topic-node span{background:#fff}

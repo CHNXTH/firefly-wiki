@@ -342,6 +342,17 @@ function setupKnowledgeMap(){
   panX=x-(x-panX)*next/zoom;panY=y-(y-panY)*next/zoom;
   zoom=next;view()
  }
+ // Show short, distinct links in the overview. Reveal finer links on selection.
+ function pruneCrossings(){
+  const ranked=links.filter(l=>l.a.parent!=null).sort((a,b)=>a.length-b.length);
+  const degree=Array(hub).fill(0),pairs=new Set();
+  for(const {a,b,el} of ranked){
+   const i=a.parent,j=b.parent,key=i+'-'+j;
+   const show=pairs.size<15&&!pairs.has(key)&&degree[i]<3&&degree[j]<3;
+   el.classList.toggle('overview',show);
+   if(show){pairs.add(key);degree[i]++;degree[j]++}
+  }
+ }
  function layout(){
   width=map.clientWidth;height=map.clientHeight;
   const arrangement=width<535?narrow:desktop;
@@ -359,16 +370,27 @@ function setupKnowledgeMap(){
    n.vx=n.vy=0;
   });
   for(const l of links)l.length=Math.hypot(l.a.x-l.b.x,l.a.y-l.b.y);
-  zoom=1;panX=panY=0;view();paint()
+  pruneCrossings();zoom=1;panX=panY=0;view();paint()
  }
  function choose(key,leaf){
   const current=key==='all'?null:nodes[Number(key)];
   const related=new Set();
   const focus=leaf?.classList.contains('module-dot')?nodes[leaf.dataset.vertex]:null;
+  const visible=new Set(),destinations=new Set();
+  if(current&&!focus){
+   for(const l of links.filter(l=>l.a.parent!=null).sort((a,b)=>a.length-b.length)){
+    const {a,b}=l;
+    if(nodes[a.parent]!==current&&nodes[b.parent]!==current)continue;
+    const other=nodes[a.parent]===current?b.parent:a.parent;
+    if(destinations.has(other))continue;
+    visible.add(l.el);destinations.add(other);
+    if(visible.size===5)break;
+   }
+  }
   for(const {a,b,el} of links){
    const cross=a.parent!=null;
    const matches=n=>focus?n===focus:current&&nodes[n.parent]===current;
-   const on=cross?matches(a)||matches(b):focus?b===focus||b===current:current===a||current===b;
+   const on=cross?(focus?matches(a)||matches(b):visible.has(el)):focus?b===focus||b===current:current===a||current===b;
    if(cross&&on){
     const other=matches(a)?b:a;
     related.add(nodes[other.parent]);
