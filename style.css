@@ -356,3 +356,6 @@ header .brand img{position:relative;z-index:1}
 .network:has(.muted) .cross.overview{opacity:.07}
 .network .connections .cross.lit{stroke:#8377d5;stroke-width:1.35;opacity:.82}
 .network .topic-node span{background:#fff}
+
+#examples .tag{line-height:inherit;letter-spacing:normal;font-weight:inherit}
+#examples .tabs{margin-top:0}
