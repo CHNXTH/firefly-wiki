@@ -257,8 +257,9 @@ function setupKnowledgeMap(){
  const sources=[['assets/','图片、截图和附件'],['inbox/','待整理的资料'],['sources/','归档的原始文档']];
  const map=$('.network'),plane=$('.graph-plane'),lines=$('.connections'),toggle=$('.tree-toggle');
  const [minus,reset,plus]=all('.zoom-tools button');
- const desktop=[[15,30],[35,17],[53,17],[72,21],[89,40],[83,77],[59,78],[68,49],[36,79],[13,72],[31,48],[49,48]];
- const narrow=[[18,20],[49,64],[50,13],[83,15],[84,39],[82,65],[16,87],[51,87],[84,87],[16,63],[17,39],[50,39]];
+ // Angular seeds for the categories, with three inner branches.
+ const polar=[[-148,.72],[-103,.76],[-62,.37],[-55,.79],[-11,.78],[32,.72],[78,.76],[43,.39],[124,.77],[169,.79],[-161,.36],[0,0]];
+ let radius;
  const nodes=[],links=[];
  for(const [name,notes] of sources){
   const row=document.createElement('div');
@@ -313,9 +314,22 @@ function setupKnowledgeMap(){
   [7, 43],[2, 51],[3, 67],[21, 43]
  ];
  for(const [a,b] of shared)edges.push([hub+1+a,hub+1+b]);
+ // One anonymous source marker for each module with indexed citations.
+ const withoutSource=new Set([13,36,48,55,64]);
+ nodes.slice(hub+1).forEach((module,i)=>{
+  if(withoutSource.has(i))return;
+  const dot=document.createElement('button');
+  dot.className='source-dot';
+  dot.dataset.topic=module.parent;
+  dot.dataset.name=module.el.dataset.name+' · 来源';
+  dot.setAttribute('aria-label',dot.dataset.name);
+  plane.append(dot);
+  edges.push([hub+1+i,nodes.length]);point(dot);
+  Object.assign(nodes.at(-1),{parent:module.parent,source:true})
+ });
  for(const [a,b] of edges){
   const el=document.createElementNS('http://www.w3.org/2000/svg','line');
-  el.classList.add(a>hub?'cross':a===hub?'relation':'twig');
+  el.classList.add(nodes[b].source?'citation':a>hub?'cross':a===hub?'relation':'twig');
   if(a>hub)lines.prepend(el);else lines.append(el);
   links.push({a:nodes[a],b:nodes[b],el})
  }
@@ -326,7 +340,7 @@ function setupKnowledgeMap(){
  let selected=null,hover=null,zoomFrame=0,goal=1;
  for(const n of nodes)if(n.parent!=null){
   const degree=links.filter(l=>l.a===n||l.b===n).length;
-  n.el.style.setProperty('--dot-size',(5.5+Math.sqrt(degree-1)*2)+'px')
+  n.el.style.setProperty('--dot-size',(5+Math.sqrt(degree-1)*1.65)+'px')
  }
  function glide(factor,x=width/2,y=height/2){
   goal=clamp((zoomFrame?goal:zoom)*factor,.6,2.5);
@@ -360,7 +374,7 @@ function setupKnowledgeMap(){
  }
  // Show short, distinct links in the overview. Reveal finer links on selection.
  function pruneCrossings(){
-  const ranked=links.filter(l=>l.a.parent!=null).sort((a,b)=>a.length-b.length);
+  const ranked=links.filter(l=>l.a.parent!=null&&!l.b.source).sort((a,b)=>a.length-b.length);
   const degree=Array(hub).fill(0),pairs=new Map();let count=0;
   for(const {a,b,el} of ranked){
    const i=a.parent,j=b.parent,key=i+'-'+j;
@@ -373,24 +387,20 @@ function setupKnowledgeMap(){
   cancelAnimationFrame(zoomFrame);zoomFrame=0;
   cancelAnimationFrame(raf);raf=0;
   width=map.clientWidth;height=map.clientHeight;
-  const arrangement=width<535?narrow:desktop;
+  radius=Math.min(width,height)*.456;
   nodes.forEach((n,i)=>{
-   if(i<=hub){
-    n.x=width*arrangement[i][0]/100;n.y=height*arrangement[i][1]/100;
-   }else{
-    const base=nodes[n.parent],small=width<535;
-    const angle=n.j*2.4+n.parent*1.7;
-    const reach=.64+.36*((n.j*7+n.parent*3)%11)/10;
-    n.x=base.x+Math.cos(angle)*reach*Math.min(width*(small?.16:.106),95);
-    n.y=base.y-Math.sin(angle)*reach*height*(small?.117:.146);
-   }
+   const [degrees,fraction]=polar[i]||[0,0];
+   const angle=i<=hub?degrees*Math.PI/180:(i-hub)*2.39996323;
+   const r=radius*(i<=hub?fraction:Math.sqrt((i-hub-.5)/(nodes.length-hub-1)));
+   n.x=width/2+Math.cos(angle)*r;
+   n.y=height/2+Math.sin(angle)*r;
    n.fixed=false;n.homeX=n.x;n.homeY=n.y;
    n.vx=n.vy=0;
   });
   for(const l of links){
    const {a,b}=l;
    const d=Math.hypot(a.x-b.x,a.y-b.y);
-   l.rest=a.parent!=null?Math.max(48,d*.61):a===nodes[hub]?d*.83:Math.max(38,(52+b.j%5*9)*Math.min(1,width/650));
+   l.rest=b.source?radius*.158:a.parent!=null?radius*.73:a===nodes[hub]?d:radius*(.29+.045*(b.j%5));
   }
   for(let i=0;i<130;i++)simulate();
   for(const l of links)l.length=Math.hypot(l.a.x-l.b.x,l.a.y-l.b.y);
@@ -399,7 +409,7 @@ function setupKnowledgeMap(){
  function choose(key,leaf){
   selected=key==='all'?null:leaf;hover=null;highlight(selected);
   for(const b of all('.vault [data-topic]')){
-   const active=b.classList.contains('module-dot')?b===selected:b.dataset.topic===key;
+   const active=b.matches('.module-dot,.source-dot')?b===selected:b.dataset.topic===key;
    b.setAttribute('aria-pressed',String(active))
   }
  }
@@ -407,10 +417,10 @@ function setupKnowledgeMap(){
   const key=leaf?.dataset.topic||'all';
   const current=key==='all'?null:nodes[Number(key)];
   const related=new Set();
-  const focus=leaf?.classList.contains('module-dot')?nodes[leaf.dataset.vertex]:null;
+  const focus=leaf?.matches('.module-dot,.source-dot')?nodes[leaf.dataset.vertex]:null;
   const visible=new Set(),destinations=new Set();
   if(current&&!focus){
-   for(const l of links.filter(l=>l.a.parent!=null).sort((a,b)=>a.length-b.length)){
+   for(const l of links.filter(l=>l.a.parent!=null&&!l.b.source).sort((a,b)=>a.length-b.length)){
     const {a,b}=l;
     if(nodes[a.parent]!==current&&nodes[b.parent]!==current)continue;
     const other=nodes[a.parent]===current?b.parent:a.parent;
@@ -420,9 +430,9 @@ function setupKnowledgeMap(){
    }
   }
   for(const {a,b,el} of links){
-   const cross=a.parent!=null;
+   const cross=a.parent!=null&&!b.source;
    const matches=n=>focus?n===focus:current&&nodes[n.parent]===current;
-   const on=cross?(focus?matches(a)||matches(b):visible.has(el)):focus?b===focus||b===current:current===a||current===b;
+   const on=b.source?(focus?a===focus||b===focus:current===nodes[a.parent]):cross?(focus?matches(a)||matches(b):visible.has(el)):focus?b===focus||b===current:current===a||current===b;
    if(cross&&on){
     const other=matches(a)?b:a;
     related.add(nodes[other.parent]);
@@ -444,7 +454,7 @@ function setupKnowledgeMap(){
  function simulate(){
   for(const {a,b,rest} of links){
    const dx=b.x-a.x,dy=b.y-a.y,d=Math.max(.01,Math.hypot(dx,dy));
-   const k=(a.parent!=null ? .005 : a===nodes[hub] ? .016 : .052)*(1-rest/d);
+   const k=(b.source ? .024 : a.parent!=null ? .0025 : a===nodes[hub] ? .016 : .027)*(1-rest/d);
    const bias=a===nodes[hub] ? .45 : a.parent==null ? .16 : .5;
    a.vx+=dx*k*bias;a.vy+=dy*k*bias;
    b.vx-=dx*k*(1-bias);b.vy-=dy*k*(1-bias)
@@ -455,8 +465,8 @@ function setupKnowledgeMap(){
    const d2=dx*dx+dy*dy;
    if(d2>40000)continue;
    const d=Math.sqrt(d2)||.01,small=width<535;
-   const min=i>hub?(small?15:23):j>hub?(small?27:35):(small?78:125);
-   const k=(Math.max(0,min-d)*.12+min*min*.052/(d2+16))/d;
+   const min=i>hub?radius*(b.source ? .166 : .19):j>hub?Math.max(27,radius*.18):Math.max(63,radius*.46);
+   const k=(Math.max(0,min-d)*.12+min*min*.145/(d2+16))/d;
    const weight=i<=hub&&j>hub ? .12 : .5;
    a.vx-=dx*k*weight;a.vy-=dy*k*weight;
    b.vx+=dx*k*(1-weight);b.vy+=dy*k*(1-weight);
@@ -468,9 +478,13 @@ function setupKnowledgeMap(){
   let speed=0;
   for(const n of nodes){
    if(n===held||n.fixed){n.vx=n.vy=0;continue}
-   const main=n.parent==null,gravity=main ? .018 : .00065;
+   const main=n.parent==null,gravity=main ? .043 : .00035;
    n.vx=(n.vx+((main?n.homeX:width/2)-n.x)*gravity)*.81;
    n.vy=(n.vy+((main?n.homeY:height/2)-n.y)*gravity)*.81;
+   // Soft circular boundary allows dragging beyond the initial silhouette.
+   const dx=n.x-width/2,dy=n.y-height/2,d=Math.hypot(dx,dy);
+   const pull=Math.max(0,d-radius+(main?19:0))*.34/Math.max(1,d);
+   n.vx-=dx*pull;n.vy-=dy*pull;
    const pad=n.parent==null?37:9;
    const x=clamp(n.x+n.vx,pad,width-pad),y=clamp(n.y+n.vy,pad,height-pad);
    speed=Math.max(speed,Math.abs(x-n.x),Math.abs(y-n.y));n.x=x;n.y=y
