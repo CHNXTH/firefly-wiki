@@ -238,3 +238,73 @@ function installPointerLight(){
  });
 }
 installPointerLight();
+
+// A small illustrative graph. The topic list and the graph share one selection.
+function setupKnowledgeMap(){
+ const topics=[
+  ['产品需求','p76-lifestyle-01',23,24,'什么时候应该提醒用户充电？','从需求文档找到触发条件，再对照评审纪要，了解阈值为何调整。'],
+  ['交互设计','p75-apps-23',73,21,'充电提醒出现在哪里？','从设计稿查看提醒的位置与文案，再回到需求文档核对显示时机。'],
+  ['工程验证','p79-vehicle-03',84,62,'怎样确认提醒按预期出现？','对照需求中的触发条件和测试用例，检查临界电量下的实测记录。'],
+  ['项目计划','p76-lifestyle-08',48,78,'调整后的提醒计划在哪一版交付？','从评审纪要查到变更决定，再对照版本计划和发布记录，区分计划与实际交付。'],
+  ['用户反馈','p75-apps-36',15,65,'用户为什么觉得提醒太频繁？','把反馈中的使用场景与触发规则对照，再查设计稿里有哪些关闭方式。']
+ ];
+ const map=$('.network'),lines=$('.connections'),list=$('.topics'),label=$('.insight strong'),explanation=$('.insight span');
+ const edges=[[0,1],[0,4],[1,2],[2,3],[3,4]];
+ const nodes=[];
+ function edge(a,b,extra=''){
+  const el=document.createElementNS('http://www.w3.org/2000/svg','line');
+  for(const [key,value] of Object.entries({x1:a[0],y1:a[1],x2:b[0],y2:b[1]}))el.setAttribute(key,value+'%');
+  if(extra)el.classList.add(extra);
+  lines.append(el);
+  return el;
+ }
+ topics.forEach(([name,file,x,y],i)=>{
+  const item=document.createElement('button');
+  item.dataset.topic=i;
+  item.innerHTML='<img alt="" src="assets/icons/'+file+'.svg"><span>'+name+'</span>';
+  list.append(item);
+  const node=item.cloneNode(true);
+  node.className='topic-node';
+  node.style.left=x+'%';node.style.top=y+'%';
+  map.append(node);
+  const spoke=edge([50,46],[x,y]);
+  nodes.push({node,item,spoke});
+  // Satellite dots suggest source notes without exposing actual file names.
+  for(let j=0;j<5;j++){
+   const angle=Math.atan2(y-46,(x-50)*2)+(j-2)*.74;
+   const reach=[8,10,8,10,8][j];
+   const end=[x+Math.cos(angle)*reach,y+Math.sin(angle)*reach*1.68];
+   if(end[1]>y+5 && Math.abs(end[0]-x)<6)continue;
+   const leaf=document.createElement('i');
+   leaf.style.left=end[0]+'%';leaf.style.top=end[1]+'%';
+   leaf.className='leaf leaf-'+j;leaf.setAttribute('aria-hidden','true');
+   map.append(leaf);
+   edge([x,y],end,'branch');
+  }
+ });
+ const links=edges.map(([i,j])=>edge(topics[i].slice(2,4),topics[j].slice(2,4),'relation'));
+ function choose(key){
+  const current=key==='all'?-1:Number(key);
+  const allShown=current===-1;
+  const related=new Set();
+  links.forEach((line,i)=>{
+   const on=edges[i].includes(current);
+   if(on)edges[i].forEach(n=>related.add(n));
+   line.classList.toggle('lit',on);
+  });
+  nodes.forEach(({node,spoke},i)=>{
+   node.classList.toggle('muted',!allShown&&!related.has(i));
+   spoke.classList.toggle('lit',i===current);
+  });
+  all('.vault [data-topic]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.topic===key)));
+  label.textContent=allShown?'一条充电提醒，关联哪些资料？':topics[current][4];
+  explanation.textContent=allShown?'点击分类，查看这项需求从用户反馈到工程验证的相关资料。':topics[current][5];
+ }
+ $('.vault').addEventListener('click',e=>{
+  const button=e.target.closest('[data-topic]');
+  if(button)choose(button.getAttribute('aria-pressed')==='true'?'all':button.dataset.topic);
+ });
+ $('.vault').addEventListener('keydown',e=>{if(e.key==='Escape')choose('all')});
+ choose('all');
+}
+setupKnowledgeMap();

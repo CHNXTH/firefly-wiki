@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>firefly Wiki · 团队知识库</title>
 <link rel="icon" href="assets/firefly.png">
-<link rel="stylesheet" href="style.css?v=pointer1">
-<script defer src="app.js?v=pointer1"></script>
+<link rel="stylesheet" href="style.css?v=story1">
+<script defer src="app.js?v=story1"></script>
 </head>
 <body>
 <svg hidden xmlns="http://www.w3.org/2000/svg"><defs>
@@ -41,8 +41,26 @@
 </section>
 <section id="about" class="reveal"><div class="wrap">
 <span class="tag">认识 Wiki</span>
-<h2>从一份资料，到团队的共同知识</h2>
-<p>firefly Wiki 将分散在飞书、Figma 和 Jira 的资料按业务关联。<br>各部门独立维护，团队成员按权限查阅，答案可追溯至原文。</p>
+<h2>从 FYDC 出发，<span>连接整个 firefly 团队</span></h2>
+<p class="origin">最初，FYDC 产品团队借鉴 LLM Wiki 的思路，在 Obsidian 中将需求文档、设计稿和评审记录按主题关联。随着 Wiki 推广到整个 firefly 团队，各部门共同维护知识库，按权限共享资料。</p>
+<div class="vault" role="group" aria-label="交互式知识图谱示意">
+ <div class="window-bar">
+  <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+  <span class="graph-title"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="8" r="3"/><circle cx="10" cy="19" r="3"/><path d="M9 6.5 15 7.5M7 9l2 7m3 1 4-6"/></svg>关系图谱</span>
+  <span class="map-note">交互示意</span>
+ </div>
+ <div class="workspace">
+  <div class="topics" role="group" aria-label="知识目录">
+   <button type="button" data-topic="all"><img src="assets/firefly.png" alt="">firefly Wiki</button>
+  </div>
+  <div class="network" role="group" aria-label="选择节点查看关联资料">
+   <svg class="connections" aria-hidden="true"></svg>
+   <button class="hub" data-topic="all" aria-label="查看完整图谱"><img src="assets/firefly.png" alt=""></button>
+  </div>
+ </div>
+ <div class="insight" aria-live="polite" aria-atomic="true"><strong></strong><span></span></div>
+</div>
+<p class="principle">你提出问题后，AI 会沿着关联找到资料，核对版本和适用范围，并在回答中附上原文出处。</p>
 <a class="textlink" href="https://nio.feishu.cn/wiki/Kx0iwKsvhixzXZkffQYcRgawnkg" target="_blank" rel="noopener">了解更多 <svg><use href="#out"/></svg></a>
 </div>
 </section>
