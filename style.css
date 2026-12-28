@@ -494,3 +494,8 @@ header .brand img{position:relative;z-index:1}
  .cloud-flow li{width:190px;padding:10px 0}
  .cloud-flow li+li::before,.cloud-flow li+li::after{width:18px;top:-9px;left:calc(50% - 9px);transform:rotate(90deg)}
 }
+.cloud-flow li:last-child{padding:0}
+.cloud-flow li a{display:block;padding:14px 0;border-radius:inherit;transition:background .25s}
+.cloud-flow li a:hover{background:#303d72}
+.cloud-flow li svg{width:.83em;height:.83em;vertical-align:baseline}
+@media(max-width:630px){.cloud-flow li a{padding:10px 0}}

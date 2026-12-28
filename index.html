@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>firefly Wiki · 团队知识库</title>
 <link rel="icon" href="assets/firefly.png">
-<link rel="stylesheet" href="style.css?v=origin1">
-<script defer src="app.js?v=origin1"></script>
+<link rel="stylesheet" href="style.css?v=origin2">
+<script defer src="app.js?v=origin2"></script>
 </head>
 <body>
 <svg hidden xmlns="http://www.w3.org/2000/svg"><defs>
@@ -71,12 +71,12 @@
 <div class="story evolution">
  <h3>从团队实践，到事业部共享</h3>
  <p>早期，团队用 Markdown 编写知识页，在 Obsidian 中关联需求文档、设计稿与业务经验。大家通过 NIO OneDrive 共享知识库，下载到本地使用。</p>
- <p>随后，firefly Wiki 接入 NIO 知识中心，面向整个 firefly 事业部。各业务团队共同维护知识库，成员按权限在线查阅。</p>
+ <p>随后，firefly Wiki 接入 <a id="knowledge-center" class="source-link" href="https://ks-admin.nioint.com/workspaces/NKC/KS/default?workspaceCode=firefly_wiki" target="_blank" rel="noopener noreferrer">NIO 知识中心 <svg aria-hidden="true"><use href="#out"/></svg></a>，面向整个 firefly 事业部。各业务团队共同维护知识库，成员按权限在线查阅。</p>
  <h3>如今，知识在云端持续生长</h3>
  <p>提问时，AI Agent 借助 Reader Skill，通过 MCP 和 KS CLI 检索知识中心，查找跨业务关联，核对版本，并在回答中标明原文出处。</p>
 </div>
 <ol class="cloud-flow" aria-label="云端知识检索流程">
- <li>AI Agent</li><li>Reader Skill</li><li>MCP · KS CLI</li><li>NIO 知识中心</li>
+ <li>AI Agent</li><li>Reader Skill</li><li>MCP · KS CLI</li><li><a href="https://ks-admin.nioint.com/workspaces/NKC/KS/default?workspaceCode=firefly_wiki" target="_blank" rel="noopener noreferrer">NIO 知识中心 <svg aria-hidden="true"><use href="#out"/></svg></a></li>
 </ol>
 <p class="principle">我们持续优化 Reader Skill 的检索效率，完善 firefly 业务知识本体，让 AI 更准确地理解业务概念与模块之间的关系。</p>
 <a class="textlink" href="https://nio.feishu.cn/wiki/Kx0iwKsvhixzXZkffQYcRgawnkg" target="_blank" rel="noopener">了解更多 <svg><use href="#out"/></svg></a>
@@ -113,7 +113,7 @@
 </section>
 <section class="wrap reveal" id="faq">
 <h2>常见问题</h2>
-<details><summary>可以直接在网页上提问吗？</summary><p>连接公司网络后，打开知识中心，选择有权访问的知识库即可提问。</p><a class="textlink" target="_blank" rel="noopener" href="https://ks-admin.nioint.com/workspaces/NKS/knowledge-service/klgeRetrievalDatabase/klgeDatabaseDetail/RETRIEVAL_LIBRARY:1878">打开网页问答 <svg><use href="#out"/></svg></a></details><details><summary>日常如何提问？</summary><p>说明业务背景、版本范围和期望结果。例如「用 firefly Wiki 对比最近两版方案，列出改动、原因和原文链接」。</p></details>
+<details><summary>可以直接在网页上提问吗？</summary><p>连接公司网络后，打开知识中心，选择有权访问的知识库即可提问。</p><a class="textlink" target="_blank" rel="noopener" href="https://ks-admin.nioint.com/workspaces/NKC/KS/default?workspaceCode=firefly_wiki">打开网页问答 <svg><use href="#out"/></svg></a></details><details><summary>日常如何提问？</summary><p>说明业务背景、版本范围和期望结果。例如「用 firefly Wiki 对比最近两版方案，列出改动、原因和原文链接」。</p></details>
 <details><summary>Agent 无法读取飞书链接怎么办？</summary><p>登录 NIO 飞书，从使用指南下载配置包，直接发送给 Agent。首次安装仍需本人授权。</p></details>
 <details><summary>为什么无法访问知识中心？</summary><p>请确认已连接公司内网或飞连 VPN，并检查知识中心 MCP 的个人权限。若仅部分资料无法访问，请联系对应部门确认阅读权限。</p></details>
 <details><summary>如何选择模型？</summary><p>优先使用 NIO ModelSight。蔚来高度机密（L4）数据仅可使用公司本地化自建 AI 工具或服务处理。</p></details>
