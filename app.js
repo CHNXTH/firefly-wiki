@@ -721,6 +721,7 @@ const entrances=new IntersectionObserver(entries=>{
   if(!isIntersecting)continue;
   entrances.unobserve(target);
   if(motionPreference.matches||target.getBoundingClientRect().top<0)continue;
+  if(target.matches(".cloud-flow"))target.classList.add("in-view");
   if(target===demo){
    const chat=$('.chat');
    chat.classList.remove('play');void chat.offsetWidth;chat.classList.add('play')
@@ -729,4 +730,4 @@ const entrances=new IntersectionObserver(entries=>{
    {duration:660,easing})
  }
 },{rootMargin:'0px'});
-all('#about .wrap > :is(.tag,h2,.origin,.principle),#examples > :is(.tag,.tabs,.demo),#install > :is(.tag,h2,p),.steps article,#manual,#faq > *').forEach(el=>entrances.observe(el));
+all('#about .wrap > :is(.tag,h2,.cloud-flow,.principle),#about .story > *,#examples > :is(.tag,.tabs,.demo),#install > :is(.tag,h2,p),.steps article,#manual,#faq > *').forEach(el=>entrances.observe(el));

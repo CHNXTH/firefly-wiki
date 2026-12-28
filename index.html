@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>firefly Wiki · 团队知识库</title>
 <link rel="icon" href="assets/firefly.png">
-<link rel="stylesheet" href="style.css?v=motion1">
-<script defer src="app.js?v=motion1"></script>
+<link rel="stylesheet" href="style.css?v=origin1">
+<script defer src="app.js?v=origin1"></script>
 </head>
 <body>
 <svg hidden xmlns="http://www.w3.org/2000/svg"><defs>
@@ -41,8 +41,12 @@
 </section>
 <section id="about" class="reveal"><div class="wrap">
 <span class="tag">认识 Wiki</span>
-<h2>从本地 Wiki 到事业部知识库</h2>
-<p class="origin">最早，FYDC 产品团队借鉴 LLM Wiki 的思路，用 Obsidian 把分散的资料整理成相互关联的知识页。那时，每位同事都需要先将知识库从 NIO OneDrive 下载到本地。<br>后来，firefly Wiki 迁入 NIO 知识中心，逐步汇集整个萤火虫事业部的业务知识。如今，各部门共同维护，团队成员按权限在线查阅。</p>
+<h2>让 AI 理解 firefly 的业务</h2>
+<div class="story origin">
+ <p>随着业务不断发展，产品定义、设计规范与团队经验分散在不同平台。要弄清一个功能的来龙去脉，往往需要跨团队反复确认。</p>
+ <p>2026 年 4 月，Andrej Karpathy 提出了 <a class="source-link" href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f" target="_blank" rel="noopener noreferrer">LLM Wiki <svg aria-hidden="true"><use href="#out"/></svg></a> 的构想，让大语言模型持续阅读、整理和关联原始资料，构建一个不断生长的知识库。</p>
+ <p>受此启发，FYDC 产品团队开始构建 firefly Wiki。</p>
+</div>
 <div class="map-tour">
 <div class="vault" role="group" aria-label="交互式知识图谱示意">
  <div class="window-bar">
@@ -64,7 +68,17 @@
  </div>
 </div>
 </div>
-<p class="principle">原始资料保留在 raw/，整理后的知识页存放在 wiki/，AGENTS.md 记录维护规则。<br>提问时，AI 根据知识页找到相关原文，核对版本和适用范围，在回答中标明出处。</p>
+<div class="story evolution">
+ <h3>从团队实践，到事业部共享</h3>
+ <p>早期，团队用 Markdown 编写知识页，在 Obsidian 中关联需求文档、设计稿与业务经验。大家通过 NIO OneDrive 共享知识库，下载到本地使用。</p>
+ <p>随后，firefly Wiki 接入 NIO 知识中心，面向整个 firefly 事业部。各业务团队共同维护知识库，成员按权限在线查阅。</p>
+ <h3>如今，知识在云端持续生长</h3>
+ <p>提问时，AI Agent 借助 Reader Skill，通过 MCP 和 KS CLI 检索知识中心，查找跨业务关联，核对版本，并在回答中标明原文出处。</p>
+</div>
+<ol class="cloud-flow" aria-label="云端知识检索流程">
+ <li>AI Agent</li><li>Reader Skill</li><li>MCP · KS CLI</li><li>NIO 知识中心</li>
+</ol>
+<p class="principle">我们持续优化 Reader Skill 的检索效率，完善 firefly 业务知识本体，让 AI 更准确地理解业务概念与模块之间的关系。</p>
 <a class="textlink" href="https://nio.feishu.cn/wiki/Kx0iwKsvhixzXZkffQYcRgawnkg" target="_blank" rel="noopener">了解更多 <svg><use href="#out"/></svg></a>
 </div>
 </section>
