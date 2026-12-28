@@ -7,14 +7,33 @@ const cases=[
 ['设计','$firefly-wiki-reader\n根据 FY 车机设计规范，制作一个支持触摸点击交互的 Anima HTML Demo。严格还原现有 Launcher 界面，包括字体、氛围环、胶囊的位置及视觉样式。支持点击底部功能入口、切换 P/D 挡状态，以及触摸氛围环触发简单的交互反馈。使用简单的 HTML 页面实现即可。'],
 ['用户运营','将本月用户反馈归类，整理三个值得跟进的问题。','用户反馈摘要','按场景归纳问题，列出反馈次数、典型描述和原文。相似反馈合并，待核实原因另列。']
 ];
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+const easing='cubic-bezier(.22,.72,.22,1)';
+const tabs=$('.tabs'),demo=$('.demo');
+let resizingDemo;
+function moveTab(){
+ const button=tabs.querySelector('[aria-pressed=true]');
+ if(!button)return;
+ for(const [key,value] of Object.entries({x:button.offsetLeft,y:button.offsetTop,w:button.offsetWidth,h:button.offsetHeight}))
+  tabs.style.setProperty('--tab-'+key,value+'px');
+ tabs.classList.add('ready')
+}
 function select(i){
+ const previous=tabs.querySelector('[aria-pressed=true]');
+ if(previous===tabs.children[i])return;
+ const height=demo.offsetHeight;
+ resizingDemo?.cancel();
  all('.tabs button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ moveTab();
  const [label,q,h,a]=cases[i];
  const design=label==='设计';
  $('#anima-panel').hidden=!design;
  $('.demo').classList.toggle('design',design);
  $('.answer').hidden=design;
  $('#prompt').textContent=q;
+ if(previous&&!motionPreference.matches&&height!==demo.offsetHeight){
+  resizingDemo=demo.animate([{height:height+'px'},{height:demo.offsetHeight+'px'}],{duration:480,easing})
+ }
  const chat=$('.chat');chat.classList.remove('play');void chat.offsetWidth;chat.classList.add('play');
  if(design){
    const frame=$('#anima-panel iframe');
@@ -24,6 +43,8 @@ function select(i){
  $('.answer b').textContent=h;$('.answer p').textContent=a;
 }
 cases.forEach(([label],i)=>{const b=document.createElement('button');b.className='pill';b.textContent=label;b.onclick=()=>select(i);$('.tabs').append(b)});
+new ResizeObserver(moveTab).observe(tabs);
+document.fonts.ready.then(moveTab);
 function openAnima(){
  select(cases.findIndex(([label])=>label==='设计'));
  $('#examples').scrollIntoView({behavior:'instant'});
@@ -65,9 +86,7 @@ function updateNav(){
  if(current===activeSection)return;
  activeSection=current;
  navLinks.forEach(a=>a.classList.toggle('active',a.hash==='#'+current));
- if(current==='examples'&&!$('.demo').classList.contains('design')){
-  const chat=$('.chat');chat.classList.remove('play');void chat.offsetWidth;chat.classList.add('play');
- }
+
 }
 
 // Keep the existing wave timing for the knowledge graph.
@@ -185,7 +204,9 @@ function updateCover(){
  const progress=Math.max(0,Math.min(1,(rect.bottom-edge)/rect.height));
  wordmark.classList.toggle('revealed',progress>=.82);
  const fade=Math.max(0,Math.min(1,(progress-.37)/.4));
- intro.style.opacity=1-fade*fade*(3-2*fade);
+ const eased=fade*fade*(3-2*fade);
+ intro.style.opacity=1-eased;
+ intro.style.transform=motionPreference.matches?'translateY(-50%)':'translateY(calc(-50% - '+(eased*16)+'px)) scale('+(1-eased*.035)+')';
  intro.inert=fade>=.98;
  motion.inert=edge<rect.bottom-40;
  const exposed=edge>rect.top+1;
@@ -693,3 +714,19 @@ function setupKnowledgeMap(){
  layout();choose('all');measureTour();new ResizeObserver(()=>{if(width!==map.clientWidth||height!==map.clientHeight)layout()}).observe(map)
 }
 setupKnowledgeMap();
+
+// Animate each section once, leaving anchored navigation and sticky geometry intact.
+const entrances=new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries){
+  if(!isIntersecting)continue;
+  entrances.unobserve(target);
+  if(motionPreference.matches||target.getBoundingClientRect().top<0)continue;
+  if(target===demo){
+   const chat=$('.chat');
+   chat.classList.remove('play');void chat.offsetWidth;chat.classList.add('play')
+  }
+  target.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],
+   {duration:660,easing})
+ }
+},{rootMargin:'0px'});
+all('#about .wrap > :is(.tag,h2,.origin,.principle),#examples > :is(.tag,.tabs,.demo),#install > :is(.tag,h2,p),.steps article,#manual,#faq > *').forEach(el=>entrances.observe(el));

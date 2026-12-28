@@ -21,7 +21,7 @@ nav a:hover:after,nav .active:after{transform:scaleX(1)}
 .navy{background:var(--ink);color:white}
 .grey{background:var(--paper)}
 .lime{background:var(--lime)}
-.pill:hover{transform:translateY(-3px)}
+.pill:active{transform:scale(.975)}
 .navy:hover{background:#303d72}
 .grey:hover{background:var(--lav)}
 .lime:hover{background:#e5fa4f}
@@ -42,7 +42,7 @@ h1{font-size:clamp(84px,8.5vw,144px);line-height:1.14;letter-spacing:-.055em;fon
 .textlink:hover svg,.manual:hover svg{transform:translateX(4px)}
 .intro>*{animation:appear .85s cubic-bezier(.16,.7,.2,1) both}
 .intro p{animation-delay:.08s}.actions{animation-delay:.16s}.manual{animation-delay:.24s}
-@keyframes appear{from{opacity:0;transform:translateY(22px)}}
+@keyframes appear{from{opacity:0;transform:translateY(12px)}}
 #motion{position:absolute;right:3%;bottom:24px;width:38px;height:38px;border-radius:50%;background:#ffffffd9;display:grid;place-items:center}
 #motion:before{content:'';width:5px;height:12px;border-inline:3px solid}
 #motion.paused:before{border:7px solid transparent;border-left:11px solid currentColor;width:0;height:0;transform:translateX(5px)}
@@ -61,8 +61,8 @@ h2{font-weight:500;font-size:clamp(33px,3.6vw,59px);line-height:1.28;letter-spac
 #prompt{margin:0 0 18px auto;background:var(--lime);border-bottom-right-radius:5px}
 .answer{background:#fff;border-bottom-left-radius:5px}
 .answer p{color:var(--muted);margin-top:4px}
-.chat.play #prompt{animation:appear .45s both}
-.chat.play .answer{animation:appear .5s .45s both}
+.chat.play #prompt{animation:appear .42s var(--ease) both}
+.chat.play .answer{animation:appear .52s .23s var(--ease) both}
 .steps{margin-top:48px}
 article{display:grid;grid-template-columns:65px 1fr auto;align-items:center;gap:22px;padding:34px 0;text-align:left;border-top:1px solid #e8e9ef}
 article span{background:var(--lav);border-radius:50%;width:56px;line-height:56px;text-align:center;font-size:21px}
@@ -115,7 +115,7 @@ svg[hidden]{display:none}.tabs .pill[aria-pressed=true]{background:var(--ink)}
 @media(max-width:380px){.tabs{flex-wrap:wrap;border-radius:24px}.tabs .pill{flex:1 0 29%}.actions .pill{font-size:14px;padding:0 12px}.brand{font-size:17px}.guide{padding:0 10px}.intro p{letter-spacing:0}}
 
 /* The embedded site includes its own gear selector and touch controls. */
-#anima-panel{text-align:left;margin:0 0 26px;animation:appear .5s .4s both}
+#anima-panel{text-align:left;margin:0 0 26px;animation:appear .54s .25s var(--ease) both}
 .anima-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .anima-head{padding:0 8px 22px}
 .anima-head h3{font-size:30px}
@@ -428,3 +428,34 @@ header .brand img{position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){
  .folder::details-content,#knowledge::before,.folder summary::before{transition:none}
 }
+
+/* Shared motion for controls and section transitions. */
+:root{--ease:cubic-bezier(.22,.72,.22,1)}
+.intro>*{animation-timing-function:var(--ease)}
+.pill{transition:transform .2s var(--ease),background .26s,color .22s}
+.demo{overflow:clip}
+.tabs{position:relative;isolation:isolate}
+.tabs.ready::before{
+ content:"";position:absolute;top:0;left:0;z-index:-1;border-radius:99px;
+ width:var(--tab-w);height:var(--tab-h);background:var(--ink);
+ transform:translate(var(--tab-x),var(--tab-y));
+ transition:transform .38s var(--ease),width .38s var(--ease),height .38s var(--ease)
+}
+.tabs.ready .pill{background:transparent}
+.tabs .pill:active{transform:none}
+@media(prefers-reduced-motion:no-preference){
+ nav.open{animation:veil-in .32s var(--ease) both}
+ dialog[open]{animation:sheet-in .34s var(--ease) both}
+ dialog[open]::backdrop{animation:veil-in .28s ease-out both}
+ #files a,.zoom-tools button{transition:background .22s ease}
+ #faq summary::after,#manual summary::after{transition:transform .36s var(--ease)}
+ #faq details[open]>:not(summary),#manual[open]>:not(summary){animation:folder-in .36s var(--ease)}
+ @supports (interpolate-size:allow-keywords) and selector(details::details-content){
+  #faq details,#manual{interpolate-size:allow-keywords}
+  #faq details::details-content,#manual::details-content{height:0;overflow:clip;transition:height .4s var(--ease),content-visibility .4s allow-discrete}
+  #faq details[open]::details-content,#manual[open]::details-content{height:auto}
+ }
+}
+@keyframes sheet-in{from{opacity:0;transform:translateY(8px) scale(.985)}}
+@keyframes veil-in{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.tabs.ready::before,nav a::after,summary::after{transition:none}.pointer-light{display:none}}
