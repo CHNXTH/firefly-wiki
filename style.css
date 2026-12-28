@@ -385,3 +385,46 @@ header .brand img{position:relative;z-index:1}
  .network .source-dot:not(.previewing)::before{scale:.7}
  .network .connections .association:not(.lit){opacity:.085}
 }
+
+/* Scroll walkthrough inside the knowledge window */
+.map-tour::after{content:"";display:block;height:var(--travel,0px)}
+.map-tour .vault{position:sticky;top:var(--pin,var(--bar))}
+.folder[open]>:not(summary){animation:folder-in .44s cubic-bezier(.22,.75,.22,1) both}
+@keyframes folder-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:821px) and (max-height:695px){
+ .map-tour .topics{height:clamp(355px,calc(100svh - var(--bar) - 78px),472px)}
+}
+@media(pointer:coarse){
+ .map-tour .network:not(.zoomed){touch-action:pan-y}
+}
+/* Keep a single moving selection behind the topic labels. */
+#knowledge{position:relative;isolation:isolate;--row:0;--row-height:27px}
+#knowledge>small{height:23px}
+#knowledge button{height:var(--row-height);position:relative}
+#knowledge button[aria-pressed=true]{background:transparent}
+#knowledge::before{
+ content:"";position:absolute;left:8px;right:0;top:23px;height:var(--row-height);
+ border-radius:20px;background:var(--lav);pointer-events:none;opacity:0;
+ transform:translateY(calc(var(--row)*100%));
+ transition:transform .4s cubic-bezier(.22,.75,.18,1),opacity .23s ease;
+}
+#knowledge.has-row::before{opacity:1}
+.folder summary::before{transition:transform .36s cubic-bezier(.22,.75,.18,1)}
+@supports (interpolate-size:allow-keywords) and selector(details::details-content){
+ .folder{interpolate-size:allow-keywords}
+ .folder::details-content{
+  height:0;overflow:clip;
+  transition:height .46s cubic-bezier(.22,.75,.18,1),content-visibility .46s allow-discrete;
+ }
+ .folder[open]::details-content{height:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+ .network .connections line{transition:stroke .32s,stroke-width .32s,opacity .32s}
+ .network button{transition:opacity .36s,background .32s,box-shadow .36s,transform .32s}
+ .network .topic-node.previewing{box-shadow:0 0 0 7px #edfd7e48}
+ .network .module-dot::before{transition:background .3s,transform .34s cubic-bezier(.22,.75,.18,1)}
+ .tree-toggle[aria-expanded=true]+.topics{animation:folder-in .34s ease-out}
+}
+@media(prefers-reduced-motion:reduce){
+ .folder::details-content,#knowledge::before,.folder summary::before{transition:none}
+}

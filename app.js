@@ -392,6 +392,7 @@ function setupKnowledgeMap(){
   panX=clamp(panX,-width*zoom+width*.25,width*.75);
   panY=clamp(panY,-height*zoom+height*.25,height*.75);
   plane.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';
+  map.classList.toggle('zoomed',zoom>1.001);
   reset.textContent=Math.round(zoom*100)+'%';
   minus.disabled=zoom<=.6;plus.disabled=zoom>=2.5
  }
@@ -438,6 +439,10 @@ function setupKnowledgeMap(){
  function choose(key,leaf){
   selected=key==='all'?(leaf===nodes[hub].el?leaf:null):leaf;
   hover=null;highlight(selected);
+  const activeRow=selected&&!selected.matches('.module-dot,.source-dot')?rows[key]:null;
+  const list=$('#knowledge');
+  if(activeRow)list.style.setProperty('--row',activeRow.dataset.topic);
+  list.classList.toggle('has-row',!!activeRow);
   for(const b of all('.vault [data-topic]')){
    const active=selected&&(b===selected||(!selected.matches('.module-dot,.source-dot')&&b.dataset.topic===key));
    b.setAttribute('aria-pressed',String(!!active))
@@ -542,7 +547,7 @@ function setupKnowledgeMap(){
   cancelAnimationFrame(zoomFrame);zoomFrame=0;
   const pos=locationOf(e),target=e.target.closest('[data-vertex]');
   pointers.set(e.pointerId,pos);map.setPointerCapture(e.pointerId);
-  if(!target)map.focus({preventScroll:true});
+  if(!target&&e.pointerType!=='touch')map.focus({preventScroll:true});
   if(pointers.size===2){release();gesture={pinch:pinch(),moved:true};return}
   gesture={start:pos,px:panX,py:panY,target,moved:false};
   if(target){
@@ -560,6 +565,10 @@ function setupKnowledgeMap(){
   }
   const dx=p.x-gesture.start.x,dy=p.y-gesture.start.y;
   if(!gesture.moved&&Math.hypot(dx,dy)<4)return;
+  if(!gesture.moved&&tourActive&&e.pointerType==='touch'&&!held){
+   if(Math.abs(dy)>=Math.abs(dx))return;
+   takeControl()
+  }
   gesture.moved=true;
   if(held){
    const pad=held.parent==null?37:9;
@@ -570,7 +579,7 @@ function setupKnowledgeMap(){
  function finish(e){
   if(!pointers.delete(e.pointerId))return;
   if(!gesture.moved&&e.type==='pointerup'){
-   if(gesture.target)activate(gesture.target);else choose('all')
+   takeControl();if(gesture.target)activate(gesture.target);else choose('all')
   }
   release();
   gesture=pointers.size?{start:[...pointers.values()][0],px:panX,py:panY,moved:true}:null
@@ -578,7 +587,8 @@ function setupKnowledgeMap(){
  for(const type of ['pointerup','pointercancel','lostpointercapture'])map.addEventListener(type,finish);
  map.addEventListener('wheel',e=>{
   const factor=Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-120,120)*.002);
-  if(!e.ctrlKey&&!e.metaKey&&!map.matches(':focus-within')&&!e.target.closest('[data-vertex]'))return;
+  if(!e.ctrlKey&&!e.metaKey&&(tourActive||(!map.matches(':focus-within')&&!e.target.closest('[data-vertex]'))))return;
+  takeControl();
   e.preventDefault();const p=locationOf(e);glide(factor,p.x,p.y)
  },{passive:false});
  function directory(open){toggle.setAttribute('aria-expanded',open);toggle.textContent=open?'收起':'知识目录'}
@@ -602,7 +612,84 @@ function setupKnowledgeMap(){
  });
  minus.onclick=()=>glide(1/1.2);plus.onclick=()=>glide(1.2);
  reset.onclick=()=>{layout();choose('all')};
+ // Use native page scrolling. Manual actions take priority over the walkthrough.
+ const tour=$('.map-tour'),vault=$('.vault'),tree=$('#tree');
+ const folders=Array.from(tree.querySelectorAll('.folder'));
+ const rows=Array.from(tree.querySelectorAll('[data-topic]'));
+ const compact=matchMedia('(max-width:820px)');
+ let tourActive=false,manual=false,stage=-1,frame=0,top=0,travel=0;
+ let cursor=0,lastTime=0;
+ const smoothFolders=CSS.supports('interpolate-size','allow-keywords')&&CSS.supports('selector(details::details-content)');
+ function measureTour(){
+  const bar=$('header').offsetHeight;
+  top=bar+Math.max(10,(innerHeight-bar-vault.offsetHeight)/2);
+  travel=reduced.matches||innerHeight<bar+vault.offsetHeight+12?0:
+   Math.round(clamp(innerHeight*.134,92,148)*(rows.length+5));
+  tour.style.setProperty('--pin',top+'px');
+  if(!manual)tour.style.setProperty('--travel',travel+'px');
+  cancelAnimationFrame(frame);stage=-1;updateTour()
+ }
+ function showStage(next){
+  if(stage===next)return;
+  stage=next;
+  const index=next-3,row=rows[index];
+  const layer=next<1?-1:next===1?0:next<rows.length+3?1:2;
+  const switching=folders.some((folder,i)=>folder.open!==(i===layer));
+  if(switching){
+   const before=folders.map(folder=>folder.offsetTop);
+   folders.forEach((folder,i)=>{folder.open=i===layer});
+   if(!compact.matches&&!smoothFolders&&!reduced.matches)folders.forEach((folder,i)=>{
+    const dy=before[i]-folder.offsetTop;
+    if(dy)folder.animate([{transform:'translateY('+dy+'px)'},{transform:'translateY(0)'}],
+     {duration:280,easing:'cubic-bezier(.2,.75,.25,1)'})
+   })
+  }
+  if(row)choose(row.dataset.topic,row);else choose('all');
+  directory(compact.matches&&layer>=0&&!row);
+  if(compact.matches&&row)toggle.textContent='wiki/  '+topics[index][0];
+  if(row&&!compact.matches){
+   const bounds=tree.getBoundingClientRect(),box=row.getBoundingClientRect();
+   const delta=Math.max(0,box.bottom-bounds.bottom+8)+Math.min(0,box.top-bounds.top-8);
+   if(delta)tree.scrollBy({top:delta,behavior:'smooth'});
+  }else tree.scrollTop=0
+ }
+ function updateTour(time=performance.now()){
+  frame=0;
+  const pos=top-tour.getBoundingClientRect().top;
+  if(manual){
+   // On reverse scroll, release any remaining pinned distance without a jump.
+   if(pos<parseFloat(tour.style.getPropertyValue('--travel')))
+    tour.style.setProperty('--travel',Math.max(0,pos)+'px');
+   return
+  }
+  tourActive=travel>0&&pos>=-vault.offsetHeight&&pos<travel+vault.offsetHeight;
+  if(!travel){showStage(0);return}
+  // Ease the walkthrough independently of native scrolling. No queued timers.
+  const target=clamp(pos/travel*(rows.length+5),0,rows.length+3.99);
+  const dt=clamp(time-lastTime,1,35);
+  lastTime=time;
+  if(stage<0||!tourActive||Math.abs(cursor-target)<.012)cursor=target;
+  else cursor+=(target-cursor)*(1-Math.exp(-dt/78));
+  showStage(Math.floor(cursor+.001));
+  if(cursor!==target)frame=requestAnimationFrame(updateTour)
+ }
+ function takeControl(){
+  if(manual)return;
+  manual=true;tourActive=false;
+  const pos=clamp(top-tour.getBoundingClientRect().top,0,travel);
+  tour.style.setProperty('--travel',pos+'px');
+  if(toggle.getAttribute('aria-expanded')==='false')directory(false)
+ }
+ vault.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'&&map.contains(e.target)&&!e.target.closest('[data-vertex]')&&!pointers.size)return;
+  takeControl()
+ },true);
+ vault.addEventListener('click',takeControl,true);
+ vault.addEventListener('keydown',takeControl,true);
+ window.addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(updateTour)},{passive:true});
+ window.addEventListener('resize',measureTour);
+ reduced.addEventListener('change',measureTour);
  map.tabIndex=0;map.setAttribute('aria-description','拖动节点或画布，滚轮或双指缩放');
- layout();choose('all');new ResizeObserver(()=>{if(width!==map.clientWidth||height!==map.clientHeight)layout()}).observe(map)
+ layout();choose('all');measureTour();new ResizeObserver(()=>{if(width!==map.clientWidth||height!==map.clientHeight)layout()}).observe(map)
 }
 setupKnowledgeMap();
