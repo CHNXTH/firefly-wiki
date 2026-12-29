@@ -613,9 +613,12 @@ header.capsule::before{inset:9px var(--gutter);border-radius:42px;background:lin
 @media(max-width:560px){#faq details{padding:18px 0}#faq details p,#faq details li{font-size:15px}}
 
 .demohead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
-.tutorial-trigger{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);font-size:14px;font-weight:400;line-height:1.5;min-height:40px;border-radius:20px;padding:4px 8px;text-align:center}
+.tutorial-trigger{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--muted);font-size:17px;font-weight:400;line-height:1.5;min-height:40px;border-radius:20px;padding:4px 8px;text-align:center}
 .tutorial-trigger strong,#tutorial strong{font-weight:700;color:var(--ink)}
-.tutorial-trigger svg,#tutorial svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.tutorial-play{display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:50%;background:#19224812;color:var(--ink)}
+.tutorial-play svg{width:17px;height:17px;fill:currentColor}
+#tutorial svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.tutorial-trigger:hover .tutorial-play{background:#19224822}
 .tutorial-trigger:hover{color:var(--ink);background:#ffffff55}
 #tutorial small{color:var(--muted)}
 #tutorial h3{margin:8px 36px 18px 0}
