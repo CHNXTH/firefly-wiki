@@ -241,6 +241,15 @@ for(const [title,subtitle,url] of [['macOS 自动配置','含 Reader · 需 Pyth
 $('.manual').onclick=()=>$('#manual').open=true;
 $('#manual a').href=guide+'#N9ZId4wENoDOvYxqPFNcNPTanyd';
 $('[data-dialog]').onclick=()=>$('#packs').showModal();
+$('.tutorial-trigger').onclick=()=>{
+ const dialog=$('#tutorial'),media=dialog.querySelector('.tutorial-media'),video=media.querySelector('video');
+ if(media.dataset.videoSrc&&!video.getAttribute('src')){
+  video.src=media.dataset.videoSrc;video.hidden=false;media.querySelector('.tutorial-placeholder').hidden=true;
+  media.querySelector('.tutorial-placeholder').style.display='none'
+ }
+ dialog.showModal()
+};
+$('#tutorial').addEventListener('close',()=>$('#tutorial video').pause());
 all('dialog').forEach(d=>{d.querySelector('button').onclick=()=>d.close();d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}});
 function menu(open){$('nav').classList.toggle('open',open);$('.menu').setAttribute('aria-expanded',open)}
 $('.menu').onclick=()=>menu(!$('nav').classList.contains('open'));

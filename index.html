@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>firefly Wiki · 团队知识库</title>
 <link rel="icon" href="assets/firefly.png">
-<link rel="stylesheet" href="style.css?v=layout5">
-<script defer src="app.js?v=layout5"></script>
+<link rel="stylesheet" href="style.css?v=tutorial6">
+<script defer src="app.js?v=tutorial6"></script>
 <script defer src="assets/drive/points.js"></script>
 <script defer src="drive.js?v=turn2"></script>
 </head>
@@ -91,7 +91,7 @@
 <h2 class="tag">使用技巧</h2>
 <div id="anima" class="tabs" role="group" aria-label="选择使用场景"></div>
 <div class="demo">
-<div class="demohead"><button type="button" class="agents" aria-label="切换到下一个 AI 助手图标"></button><small>对话示例</small></div>
+<div class="demohead"><button type="button" class="agents" aria-label="切换到下一个 AI 助手图标"></button><button type="button" class="tutorial-trigger" aria-haspopup="dialog" aria-controls="tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg><span>先调用 <strong>$ks-firefly-wiki-reader</strong>，再输入你的问题。</span></button></div>
 <div class="chat" aria-live="polite"><p id="prompt"><strong>$ks-firefly-wiki-reader</strong>
 <span></span></p><div class="answer"><b></b><p></p><button id="readMore" aria-haspopup="dialog">查看完整回答 ↗</button></div></div>
 <div class="tip-actions"><button data-copy="prompt" class="pill navy"><svg><use href="#copy"/></svg>复制提问</button><button id="swap" aria-label="换一个问题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 0 0-14-3L4 10m0-5v5h5m-5 4a8 8 0 0 0 14 3l2-3m0 5v-5h-5"/></svg>换一题</button></div>
@@ -130,6 +130,7 @@
 <div class="screen"><iframe title="Anima 车机交互演示" referrerpolicy="no-referrer" allow="fullscreen" allowfullscreen></iframe></div>
 </div>
 </dialog>
+<dialog id="tutorial" aria-labelledby="tutorialTitle"><button class="close" aria-label="关闭">×</button><small>使用教程</small><h3 id="tutorialTitle">如何调用 Reader Skill</h3><div class="tutorial-media" data-video-src=""><div class="tutorial-placeholder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg><span>教学视频准备中</span></div><video controls playsinline preload="none" hidden></video></div><p>在 Agent 中输入 <strong>$ks-firefly-wiki-reader</strong>，接着写下你的问题。</p></dialog>
 <dialog id="packs"><button class="close" aria-label="关闭">×</button><h3>下载安装包</h3><p>将压缩包发给 Agent，按提示完成授权。</p><div id="files"></div><button class="textlink" data-copy="link"><svg><use href="#copy"/></svg>复制安装指南链接</button></dialog>
 <dialog id="fallback"><button class="close" aria-label="关闭">×</button><h3>选中下方文字复制</h3><textarea readonly></textarea></dialog>
 <div role="status" id="toast"></div>
