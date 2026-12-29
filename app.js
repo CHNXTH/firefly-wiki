@@ -219,6 +219,7 @@ updateCover();
 addEventListener('resize',resize);resize();sync();
 
 // Match the brand site's per-frame easing, independent of the wave's 30 fps limit.
+const lightPosition={};
 function installPointerLight(){
  const desktop=matchMedia('(min-width: 1024px)');
  const light=document.createElement('div');
@@ -227,6 +228,7 @@ function installPointerLight(){
  document.body.append(light);
  let x,y,goalX,goalY,frameId=0;
  function place(){
+  lightPosition.x=x;lightPosition.y=y;
   light.style.transform='translate3d('+x+'px,'+y+'px,0)';
  }
  function follow(){
@@ -730,4 +732,4 @@ const entrances=new IntersectionObserver(entries=>{
    {duration:660,easing})
  }
 },{rootMargin:'0px'});
-all('#about .wrap > :is(.tag,h2,.cloud-flow,.principle),#about .story > *,#examples > :is(.tag,.tabs,.demo),#install > :is(.tag,h2,p),.steps article,#manual,#faq > *').forEach(el=>entrances.observe(el));
+all('#about .wrap > :is(.tag,h2,.cloud-flow,.principle),#about .story > *,#examples > .demo,#install > :is(.tag,h2,p),.steps article,#manual,#faq > *').forEach(el=>entrances.observe(el));

@@ -499,3 +499,20 @@ header .brand img{position:relative;z-index:1}
 .cloud-flow li a:hover{background:#303d72}
 .cloud-flow li svg{width:.83em;height:.83em;vertical-align:baseline}
 @media(max-width:630px){.cloud-flow li a{padding:10px 0}}
+
+/* Knowledge-to-car handoff. The example section keeps its native anchors. */
+#drive{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #drive.enabled{display:block;height:clamp(1260px,206svh,2300px);overflow-anchor:none}
+ #drive canvas{position:fixed;inset:0;z-index:4;pointer-events:none;visibility:hidden}
+ #drive.playing canvas{visibility:visible}
+ body.driving .pointer-light.visible{opacity:0;transition:none}
+ #drive.enabled+#examples{padding-top:20px}
+ #drive.enabled+#examples>:is(.demo,.textlink){translate:0 var(--content-lift,0px)}
+ #drive.enabled+#examples>.tag,#drive.enabled+#examples>.tabs{
+  translate:0 var(--lift,0px)
+ }
+ #drive.enabled+#examples>.tag{opacity:var(--label,1)}
+ #drive.enabled+#examples>.tabs{clip-path:inset(0 var(--cover,0%) 0 0)}
+}
+#drive{scroll-margin-top:calc(58vh - var(--bar) + 16px)}
