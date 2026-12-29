@@ -34,7 +34,7 @@ function moveTab(){
  tabs.classList.add('ready')
 }
 const logoButton=$('.agents');
-const logos=['nio.jpg','chatgpt.png','claude.png','workbuddy.png','mark-black.png','deepseek.png','kimi.png','mark-blue.png'].map((file,i)=>{
+const logos=['nio.jpg','chatgpt.png','claude.png','workbuddy.png','mark-black.png','deepseek.png','kimi.png','cue.png','green-cat.png','mark-blue.png'].map((file,i)=>{
  const img=new Image();img.alt='';img.src='assets/agents/'+file;
  img.classList.toggle('active',i===0);logoButton.append(img);return img
 });
