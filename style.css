@@ -61,6 +61,7 @@ h2{font-weight:500;font-size:clamp(33px,3.6vw,59px);line-height:1.28;letter-spac
 .demohead small{margin-left:auto;font-weight:400;font-size:14px}
 .chat{text-align:left;margin:36px 0}
 #prompt,.answer{padding:20px 27px;width:fit-content;max-width:83%;border-radius:24px;line-height:1.8}
+#prompt strong{display:block;font-weight:700;overflow-wrap:anywhere}
 #prompt{margin:0 0 18px auto;background:var(--lime);border-bottom-right-radius:5px}
 .answer{background:#fff;border-bottom-left-radius:5px}
 .answer p{color:var(--muted);margin-top:4px}

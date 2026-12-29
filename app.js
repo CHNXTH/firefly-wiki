@@ -75,7 +75,7 @@ function select(i,n=indices[i]){
  all('.tabs button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
  moveTab();
  const [q,h,...paragraphs]=cases[i][1][n];
- $('#prompt').textContent=q;
+ $('#prompt span').textContent=q;
  $('.answer b').textContent=h;$('.answer p').textContent=paragraphs[0];
  $('#answerTitle').textContent=h;
  $('#answerBody').replaceChildren(...paragraphs.map(text=>{const p=document.createElement('p');p.textContent=text;return p}));
@@ -114,7 +114,7 @@ const messages={
 let timer;
 all('[data-copy]').forEach(b=>b.onclick=async()=>{
  if(b.closest('dialog'))b.closest('dialog').close();
- const key=b.dataset.copy, txt=key==='prompt'?'请使用 firefly Wiki，'+$('#prompt').textContent+(category===3&&indices[3]===0?'请用 HTML 实现可触摸的 Launcher 界面，保留胶囊、氛围环和底部入口。':'请附上依据和原文链接，未确认的信息单独标注。'):messages[key];
+ const key=b.dataset.copy, txt=key==='prompt'?$('#prompt').textContent+(category===3&&indices[3]===0?'请用 HTML 实现可触摸的 Launcher 界面，保留胶囊、氛围环和底部入口。':'请附上依据和原文链接，未确认的信息单独标注。'):messages[key];
  try{await navigator.clipboard.writeText(txt)}
  catch{const t=$('textarea');t.value=txt;$('#fallback').showModal();t.select();if(!document.execCommand('copy'))return;$('#fallback').close()}
  const toast=$('#toast');toast.textContent=key==='link'?'已复制飞书安装指南链接':key==='setup'?'已复制安装指令，请粘贴到 Agent':'已复制，请粘贴到 Agent';toast.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),2600)
