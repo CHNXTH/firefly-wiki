@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>firefly Wiki · 团队知识库</title>
 <link rel="icon" href="assets/firefly.png">
-<link rel="stylesheet" href="style.css?v=tips25">
+<link rel="stylesheet" href="style.css?v=setup26">
 <script defer src="cases.js?v=tips25"></script>
-<script defer src="app.js?v=tips25"></script>
+<script defer src="app.js?v=setup26"></script>
 <script defer src="assets/drive/points.js"></script>
 <script defer src="drive.js?v=turn3"></script>
 </head>
@@ -106,7 +106,7 @@
 <p>连接 NIO 内网或飞连 VPN，使用本人账号完成授权。</p>
 <div class="steps">
 <article><span>01</span><div><h3>申请权限</h3><p>在 MCP 商店选择「知识中心 MCP」，申请个人权限。获批后刷新页面。</p></div><a class="pill grey" target="_blank" rel="noopener" href="https://gpt.nioint.com/#/tools/mcp/store">前往申请 <svg><use href="#out"/></svg></a></article>
-<article><span>02</span><div><h3>交给 Agent 配置</h3><p>粘贴安装指令，或发送安装包。按提示完成 SSO 授权与飞书扫码登录。</p></div><button class="pill lime" data-copy="setup">复制安装指令 <svg><use href="#copy"/></svg></button></article>
+<article><span>02</span><div><h3>交给 Agent 配置</h3><p>将安装指令发给 Agent，按提示完成 SSO 授权与飞书扫码登录。</p></div><button class="pill lime" data-copy="setup">复制安装指令 <svg><use href="#copy"/></svg></button></article>
 <article><span>03</span><div><h3>验证连接</h3><p>请 Agent 查询一份你有权访问的资料，打开返回的原文链接核对。</p></div><button class="pill grey" data-copy="check">复制验证提问 <svg><use href="#copy"/></svg></button></article>
 </div>
 <details id="manual"><summary>手动配置</summary><p>按使用指南配置 NIO 网络代理，进入知识中心 MCP 的「个人配置」，填写配置工具生成的参数。将 Reader 压缩包发给 Agent 安装，完成授权后验证连接。</p><a class="textlink" target="_blank" rel="noopener" href="https://nio.feishu.cn/wiki/V1FdwTvpLijMQOkDfDBcmBRenpc">查看图文步骤 <svg><use href="#out"/></svg></a></details>
@@ -140,7 +140,7 @@
 </div>
 </dialog>
 <dialog id="tutorial" aria-labelledby="tutorialTitle"><button class="close" aria-label="关闭">×</button><small>使用教程</small><h3 id="tutorialTitle">如何调用 Reader Skill</h3><div class="tutorial-media" data-video-src="assets/tutorial/reader-guide.mp4" data-fx-video-src="https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-introduction/latest/assets/tutorial/reader-guide.mp4"><div class="tutorial-placeholder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg><span>教学视频准备中</span></div><video controls playsinline preload="metadata" hidden></video></div><p>在 Agent 中输入 <strong>$ks-firefly-wiki-reader</strong>，接着写下你的问题。</p></dialog>
-<dialog id="packs"><button class="close" aria-label="关闭">×</button><h3>下载安装包</h3><p>将压缩包发给 Agent，按提示完成授权。</p><div id="files"></div><button class="textlink" data-copy="link"><svg><use href="#copy"/></svg>复制安装指南链接</button></dialog>
+<dialog id="packs"><button class="close" aria-label="关闭">×</button><h3>下载安装包</h3><p>自动配置成功后，无需再下载。</p><div id="files"></div><p id="downloadError" role="alert" hidden></p><button class="textlink" data-copy="link"><svg><use href="#copy"/></svg>复制安装指南链接</button></dialog>
 <dialog id="fallback"><button class="close" aria-label="关闭">×</button><h3>选中下方文字复制</h3><textarea readonly></textarea></dialog>
 <div role="status" id="toast"></div>
 </body></html>

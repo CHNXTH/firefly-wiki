@@ -160,7 +160,7 @@ all('[data-copy]').forEach(b=>b.onclick=async()=>{
  catch{const t=$('textarea');t.value=txt;$('#fallback').showModal();t.select();if(!document.execCommand('copy'))return;$('#fallback').close()}
  const toast=$('#toast');
  toast.classList.toggle('near-header',key==='prompt'&&b.getBoundingClientRect().bottom>innerHeight-100);
- toast.textContent=key==='link'?'已复制飞书安装指南链接':key==='setup'?'已复制安装指令，请粘贴到 Agent':'已复制，请粘贴到 Agent';toast.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),2600)
+ toast.textContent=key==='link'?'已复制飞书安装指南链接':key==='setup'?'指令已复制。粘贴到任意 Agent，按提示完成配置。':'已复制，请粘贴到 Agent';toast.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),2600)
 });
 const web=$('#knowledge-center').href;
 for(const [title,subtitle,url] of [['macOS 自动配置','含 Reader · 需 Python 3','downloads/ks-firefly-wiki-setup.zip'],['Reader Skill','适用于已配置的环境','downloads/ks-firefly-wiki-reader.zip'],['网页问答','Windows 用户可从这里开始',web],['安装指南','自动配置章节 · 需飞书权限',auto]]){
@@ -170,6 +170,7 @@ for(const [title,subtitle,url] of [['macOS 自动配置','含 Reader · 需 Pyth
   if(location.hostname==='fx.nioint.com'){
    a.onclick=async e=>{
     e.preventDefault();
+    $('#downloadError').hidden=true;
     try{
      const name=url.split('/').pop();
      const response=await fetch(skillBase+name.replace(/\.zip$/,'.json'));
@@ -182,10 +183,9 @@ for(const [title,subtitle,url] of [['macOS 自动配置','含 Reader · 需 Pyth
      const link=document.createElement('a');link.href=objectUrl;link.download=name;link.click();
      setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
     }catch{
-     const toast=$('#toast');
- toast.classList.toggle('near-header',key==='prompt'&&b.getBoundingClientRect().bottom>innerHeight-100);
- toast.textContent='下载失败，请检查公司网络后重试';toast.classList.add('show');
-     clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),3500);
+     const error=$('#downloadError');
+     error.textContent='下载失败，请检查公司网络后重试。';
+     error.hidden=false;
     }
    };
   }
@@ -194,7 +194,10 @@ for(const [title,subtitle,url] of [['macOS 自动配置','含 Reader · 需 Pyth
 }
 $('.manual').onclick=()=>$('#manual').open=true;
 $('#manual a').href=guide+'#N9ZId4wENoDOvYxqPFNcNPTanyd';
-$('[data-dialog]').onclick=()=>$('#packs').showModal();
+$('[data-dialog]').onclick=()=>{
+ $('#downloadError').hidden=true;
+ $('#packs').showModal()
+};
 $('.tutorial-trigger').onclick=()=>{
  const dialog=$('#tutorial'),media=dialog.querySelector('.tutorial-media'),video=media.querySelector('video');
  if(media.dataset.videoSrc&&!video.getAttribute('src')){
