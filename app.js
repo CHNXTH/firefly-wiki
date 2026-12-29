@@ -1,122 +1,9 @@
 const $=q=>document.querySelector(q), all=q=>document.querySelectorAll(q);
 const guide=$('.guide').href, auto=guide+'#Qfw2dOw2Go22ukxjJftcCWxInQb';
-const cases=[
- [
-  "项目管理",
-  [
-   [
-    "对比最近两次项目周会，哪些里程碑有调整？请附会议纪要。",
-    "先看哪些日期已经确认",
-    "把已确认改期和仍在讨论的节点分开。只有会议明确通过的新日期，才写入排期。",
-    "例如，前次纪要写了周五提测，本次只说“争取下周一”，应保留周五基线，并标注下周一待确认。",
-    "逐项列出原日期、最新决议和受影响的验收节点，附两次纪要对应段落。若下游联调窗口不变，优先确认能否分批提测。"
-   ],
-   [
-    "AI 推歌在 BL220、BL230 分别是什么状态？可以直接当作已上线能力写进对外材料吗？",
-    "先分清「规划」和「已上线」",
-    "PRD 标 planned、周会讨论过都不等于发布；先核版本说明书，再标注证据状态。",
-    "按「已发布 / 规划（planned）/ WIP / 评审方案」分档，每一档用对应证据支撑，不要把过程材料混成上线结论。",
-    "例如，Launcher AI 推歌的 PRD 与目录索引仍标注 planned，BL220 上线工作流复盘与群聊讨论只能说明推进过程；只有版本说明书和正式发布记录才能证明已上线。",
-    "逐项列出能力、所属版本、当前状态和证据类型，附原文链接；证据缺失写「未找到」，不构造占位链接，也不凭设计稿或会议讨论推断落地。"
-   ]
-  ]
- ],
- [
-  "整车工程",
-  [
-   [
-    "硬件和软件的验收问题分别走哪套闭环流程？现在该看哪份问题清单？",
-    "先分硬件与软件，再核现行清单",
-    "硬件、软件流程不同；问题清单已迁至 Feishu Project，旧 PD Dashboard 停用。",
-    "先按问题类型分流：硬件类走《FY-PD硬件类验收问题闭环流程》，软件类走《FY S/W UAT Guidelines Reference》，两者不要互相套用。",
-    "例如，现行体验问题清单在 Feishu Project Space 持续维护，原 PD Dashboard 已停用；UAT 走查另有一份清单，让步评审表只记录特定版本的处置结论。",
-    "输出时逐条列问题、归属流程、当前依据和原文链接，注明清单更新时间与版本范围；停用入口不引用为现状，评审结论不直接等同于已修复。"
-   ],
-   [
-    "一个需求从整车 CRB 到软件 CCB，中间还要过哪些评审？通过 IPD 是不是就能排期了？",
-    "按变更类型对评审入口",
-    "整车 CRB、软件 CCB、IPD/PRM 各管不同对象；IPD 批准不等于软件已排期。",
-    "先确认变更属于整车、软件还是 IPD 需求变更，再对应到 PD 管理总纲、IPD Master Plan 和设计周报里的评审入口，不要按单一流程一路外推。",
-    "例如，设计周报里提到「100 需求变更：整车 CRB - 软件 CCB」，说明整车与软件是两道关口；IPD Master Plan 的 Approved 记录针对 PRM 议题本身，通常还会附带版本与实现范围约束。",
-    "逐项列出变更内容、已通过的评审、结论与日期、尚未完成的关口及原文链接；对「已批准但未排期」的项单独标注，避免下游把它当成已承诺交付。"
-   ]
-  ]
- ],
- [
-  "产品体验",
-  [
-   [
-    "这批用户反馈里哪些已有研发票、哪些只是体验建议？帮我逐条分层。",
-    "先给数量，再逐条定位",
-    "按处置状态先汇总，再逐条列证据与票据；无链接写「未找到」，不构造占位链接。",
-    "先给数量结论：总条数及各处置状态数量，再点出用户失望最集中的问题，最后给一张逐条总表，列为「用户反馈 / 已有定位证据 / 当前处置状态 / 初步解决方案 / 优先级」。",
-    "例如，2026-11-23 的 27 条反馈中，4 条已有研发票并闭环或有明确归因、6 条已有版本规划或产品结论、9 条需新建票并实车复现、4 条纳入版本池评估、4 条属音响声学专项；统计和票据状态以案例原文为准。",
-    "每条都要给真实可核验的 PRD、研发票或 Figma 链接，无链接就写「未找到」；Figma 设计稿与实现证据分开标注，初步方案注明为推断建议、需模块负责人确认。"
-   ],
-   [
-    "PRD 里对某个功能写得很详细，我能不能直接按 PRD 答复用户「已支持」？",
-    "先核已发布证据，再说设置路径",
-    "PRD 与 Figma 只证明定义和设计；答复前先查版本说明书和现行模块页。",
-    "把证据分成三层：版本说明书与正式发布记录证明已上线，PRD/WIP 证明定义与计划，会议讨论和 Figma 只证明过程或设计意图；三层不能互相替代。",
-    "例如，某些 PRD 虽已写清入口、联动与互斥，但状态仍是 planned，或存在已登记的待核冲突；此时应回答「当前定义的边界」，而不是「现在可以用」。",
-    "先直接回答支持与否，再给准确菜单路径、适用版本和边界条件，最后附依据链接；若关键条款被截断或版本不明，明确说明证据缺口和待确认项。"
-   ]
-  ]
- ],
- [
-  "设计",
-  [
-   [
-    "按 FY 车机设计规范，做一个可切换 P/D 挡、可触摸氛围环的 Anima 交互原型。",
-    "Anima 交互原型",
-    "打开原型，切换挡位，再轻触氛围环里的猫咪。",
-    "先观察驻车时的默认状态，再切换到行驶状态，对比入口位置、信息层级和可操作区域。",
-    "触摸氛围环后观察反馈与恢复过程。原型用于讨论交互，实际功能以对应版本的交付记录为准。"
-   ],
-   [
-    "这个页面的视觉和交互规范在哪？有没有可直接参考的 Figma？",
-    "规范原文与 Figma 分开引",
-    "Figma 是设计参考，不能单独证明落地；先引现行规范版本，再附设计稿。",
-    "先定位对应模块的设计规范原文，核对发布时间、版本号与修改记录；再按业务链接目录或模块页找到 Figma，标注它是设计参考而不是实现证据。",
-    "例如，《UI_视觉规范》当前版本为 V1.0.0（2023.02.03 首次发布），附视觉规范 PDF 与 Figma 资源标注；地图导航另有专门的设计规范与交互规则分析页。",
-    "输出时分别列出规范链接、版本与 Figma 链接，并注明「设计参考」；涉及具体尺寸、色值或状态时回查原文，不凭截图或文字描述臆测，图片按需取原图核验。"
-   ],
-   [
-    "同一个方案的内审和外审结论不一致，到底按哪一版推进？",
-    "按时间线与签核角色收敛",
-    "内审多是过程稿，外审与跨团队 Sign-off 才是收敛依据；列出每轮结论与遗留项。",
-    "按时间顺序排齐内审、外审、UI 评审和 Case Review，逐轮标注 Pass / Conditional Pass / Fail 以及参与签核的角色，不把最早的一轮当最终结论。",
-    "例如，BL230 AI 音乐座舱依次有内审、UX 外审、UX 内审和 UI 内审，每轮关注点不同；跨团队 Case Review 还会分别记录 PD、UI/UXO、FO、PM、SQE、DEV 的 Sign-off。",
-    "输出一张轮次对照表：日期、评审类型、结论、遗留修改项和原文链接；若两轮结论冲突，保留差异并说明现行依据，不擅自合并为单一口径。"
-   ]
-  ]
- ],
- [
-  "用户运营",
-  [
-   [
-    "最近几期用户满意度调研能放在一起做趋势对比吗？",
-    "先对齐版本、样本与渠道",
-    "不同期调研的样本和口径不同，不能直接合并或同比；先标版本再列结论。",
-    "先核对每期报告对应的软件版本、样本量、投放渠道和统计口径，口径不一致时只做分期陈述，不做合并均值或同比结论。",
-    "例如，PEO 周报明确提示历史版本反馈复盘与本周报样本、渠道、版本不同，不能合并统计；主题交叉的两份反馈材料也应各自保留时间范围与证据来源。",
-    "逐期列出版本、时间、样本与口径、核心结论及原文链接；跨期变化只作为参考方向，并标注「口径不同，不可直接比较」。"
-   ],
-   [
-    "Lumo 主动服务被用户拒绝或要求减少，算不算体验问题？运营该怎么看？",
-    "拒绝也是闭环输入",
-    "把采纳、拒绝、要求减少分开看；同时标清资料的探索性口径与版本范围。",
-    "先按用户反应分成「采纳」「拒绝」「要求减少主动服务」三类，分别对应分寸调整、触发条件收敛和个性化策略，不把拒绝一概记为功能失败。",
-    "例如，2026-05-28 的 NOMI x Lumo AI Workshop 将用户采纳、拒绝或要求减少主动服务作为后续个性化和分寸调整的输入；该材料为探索性讨论、版本未知。",
-    "逐条列出反馈类型、对应处置方向、证据级别与原文链接；涉及探索性材料时标 exploratory 与版本状态，不写成已上线的运营规则。"
-   ]
-  ]
- ]
-];
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 const easing='cubic-bezier(.22,.72,.22,1)';
 const tabs=$('.tabs'),demo=$('.demo');
-let resizingDemo;
+
 function moveTab(){
  const button=tabs.querySelector('[aria-pressed=true]');
  if(!button)return;
@@ -155,41 +42,104 @@ new IntersectionObserver(([entry])=>{
  logosVisible=entry.isIntersecting;
  restartRotation()
 }).observe(logoButton);
-let category=0;
+function answerParagraph(text){
+ const p=document.createElement('p');
+ let start=0;
+ for(const match of text.matchAll(/\[([^\]]+)\]\((https:\/\/(?:nio|project)\.feishu\.cn\/[^)]+)\)/g)){
+  const link=document.createElement('a');
+  link.textContent=match[1];link.href=match[2];link.target='_blank';link.rel='noopener noreferrer';
+  p.append(text.slice(start,match.index),link);
+  start=match.index+match[0].length
+ }
+ p.append(text.slice(start));
+ return p
+}
+function answerTable(item){
+ const table=document.createElement('table');
+ table.setAttribute('aria-label',item.title);
+ const head=table.createTHead().insertRow();
+ for(const name of item.columns){
+  const cell=document.createElement('th');cell.scope='col';cell.textContent=name;head.append(cell)
+ }
+ const body=table.createTBody();
+ for(const values of item.rows){
+  const row=body.insertRow();
+  values.forEach((text,i)=>{
+   const cell=row.insertCell();
+   cell.dataset.label=item.columns[i];cell.textContent=text
+  })
+ }
+ return table
+}
+function answerFigure(item){
+ const figure=document.createElement('figure'),link=document.createElement('a'),img=new Image();
+ link.href=item.image;link.target='_blank';link.rel='noopener noreferrer';
+ link.setAttribute('aria-label','在新标签页查看原图');
+ img.src=item.image;img.alt=item.alt;
+ link.append(img,'查看原图 ↗');figure.append(link);
+ return figure
+}
+function renderAnswer(item){
+ const dialog=$('#fullAnswer');
+ dialog.dataset.kind=item.kind||'text';
+ $('#answerTitle').textContent=item.title;
+ const nodes=item.body.map(answerParagraph);
+ if(item.kind==='table')nodes.splice(1,0,answerTable(item));
+ if(item.kind==='image')nodes.splice(1,0,answerFigure(item));
+ $('#answerBody').replaceChildren(...nodes);
+ $('#anima-panel').hidden=item.kind!=='anima'
+}
+// All exchanges share a grid cell, so switching cases never changes its height.
+const chat=$('.chat');
+const exchanges=cases.map(([,items])=>items.map(item=>{
+ const row=$('#caseTemplate').content.firstElementChild.cloneNode(true);
+ row.inert=true;
+ row.querySelector('.prompt span').textContent=item.question;
+ row.querySelector('.answer b').textContent=item.title;
+ row.querySelector('.answer p').textContent=item.summary;
+ const more=row.querySelector('.read-more');
+ if(item.kind==='anima')more.textContent='体验交互原型 ↗';
+ more.onclick=()=>openAnswer(item);
+ chat.append(row);
+ return row
+}));
+let category=0,activeCase;
 const indices=cases.map(()=>0);
 function select(i,n=indices[i]){
- const previous=tabs.querySelector('[aria-pressed=true]');
- if(previous===tabs.children[i]&&indices[i]===n)return;
+ const next=exchanges[i][n];
+ if(activeCase===next)return;
+ if(activeCase)activeCase.inert=true;
  category=i;indices[i]=n;
- const height=demo.offsetHeight;
- resizingDemo?.cancel();
+ activeCase=next;
+ activeCase.inert=false;
  all('.tabs button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
  moveTab();
- const [q,h,...paragraphs]=cases[i][1][n];
- $('#prompt span').textContent=q;
- $('.answer b').textContent=h;$('.answer p').textContent=paragraphs[0];
- $('#answerTitle').textContent=h;
- $('#answerBody').replaceChildren(...paragraphs.map(text=>{const p=document.createElement('p');p.textContent=text;return p}));
- $('#anima-panel').hidden=!(i===3&&n===0);
- $('#readMore').textContent=$('#anima-panel').hidden?'查看完整回答 ↗':'体验交互原型 ↗';
- if(previous&&!motionPreference.matches&&height!==demo.offsetHeight)
-  resizingDemo=demo.animate([{height:height+'px'},{height:demo.offsetHeight+'px'}],{duration:320,easing});
- const chat=$('.chat');chat.classList.remove('play');void chat.offsetWidth;chat.classList.add('play');
+ $('#caseCount').textContent=(n+1)+' / '+cases[i][1].length;
+ chat.classList.add('play')
 }
-$('#swap').onclick=()=>select(category,(indices[category]+1)%cases[category][1].length);
-$('#readMore').onclick=()=>{
+function cycleCase(step){
+ const count=cases[category][1].length;
+ select(category,(indices[category]+count+step)%count)
+}
+$('#prevCase').onclick=()=>cycleCase(-1);
+$('#swap').onclick=()=>cycleCase(1);
+function openAnswer(item){
  const dialog=$('#fullAnswer');
+ renderAnswer(item);
  if(!$('#anima-panel').hidden){
   const frame=$('#anima-panel iframe');
   if(!frame.hasAttribute('src'))frame.src=$('.anima-head a').href
  }
- dialog.showModal();dialog.scrollTop=0
+ if(!dialog.open)dialog.showModal();dialog.scrollTop=0
 };
 cases.forEach(([label],i)=>{const b=document.createElement('button');b.className='pill';b.textContent=label;b.onclick=()=>select(i);$('.tabs').append(b)});
 new ResizeObserver(moveTab).observe(tabs);
 document.fonts.ready.then(moveTab);
 function openAnima(){
- select(3,0);if(!$('#fullAnswer').open)$('#readMore').click();
+ const group=cases.findIndex(([,items])=>items.some(item=>item.kind==='anima'));
+ if(group<0)return;
+ select(group,cases[group][1].findIndex(item=>item.kind==='anima'));
+ activeCase.querySelector('.read-more').click();
  $('#examples').scrollIntoView({behavior:'instant'});
 }
 if(location.hash==='#anima')openAnima();else select(0);
@@ -205,10 +155,12 @@ const messages={
 let timer;
 all('[data-copy]').forEach(b=>b.onclick=async()=>{
  if(b.closest('dialog'))b.closest('dialog').close();
- const key=b.dataset.copy, txt=key==='prompt'?$('#prompt').textContent+(category===3&&indices[3]===0?'请用 HTML 实现可触摸的 Launcher 界面，保留胶囊、氛围环和底部入口。':'请附上依据和原文链接，未确认的信息单独标注。'):messages[key];
+ const key=b.dataset.copy, txt=key==='prompt'?activeCase.querySelector('.prompt').textContent+(cases[category][1][indices[category]].kind==='anima'?'请用 HTML 实现可触摸的 Launcher 界面，保留胶囊、氛围环和底部入口。':'请附上依据和原文链接，未确认的信息单独标注。'):messages[key];
  try{await navigator.clipboard.writeText(txt)}
  catch{const t=$('textarea');t.value=txt;$('#fallback').showModal();t.select();if(!document.execCommand('copy'))return;$('#fallback').close()}
- const toast=$('#toast');toast.textContent=key==='link'?'已复制飞书安装指南链接':key==='setup'?'已复制安装指令，请粘贴到 Agent':'已复制，请粘贴到 Agent';toast.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),2600)
+ const toast=$('#toast');
+ toast.classList.toggle('near-header',key==='prompt'&&b.getBoundingClientRect().bottom>innerHeight-100);
+ toast.textContent=key==='link'?'已复制飞书安装指南链接':key==='setup'?'已复制安装指令，请粘贴到 Agent':'已复制，请粘贴到 Agent';toast.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),2600)
 });
 const web=$('#knowledge-center').href;
 for(const [title,subtitle,url] of [['macOS 自动配置','含 Reader · 需 Python 3','downloads/ks-firefly-wiki-setup.zip'],['Reader Skill','适用于已配置的环境','downloads/ks-firefly-wiki-reader.zip'],['网页问答','Windows 用户可从这里开始',web],['安装指南','自动配置章节 · 需飞书权限',auto]]){
@@ -230,7 +182,9 @@ for(const [title,subtitle,url] of [['macOS 自动配置','含 Reader · 需 Pyth
      const link=document.createElement('a');link.href=objectUrl;link.download=name;link.click();
      setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
     }catch{
-     const toast=$('#toast');toast.textContent='下载失败，请检查公司网络后重试';toast.classList.add('show');
+     const toast=$('#toast');
+ toast.classList.toggle('near-header',key==='prompt'&&b.getBoundingClientRect().bottom>innerHeight-100);
+ toast.textContent='下载失败，请检查公司网络后重试';toast.classList.add('show');
      clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),3500);
     }
    };

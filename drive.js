@@ -11,6 +11,21 @@
  const mix=(a,b,t)=>a+(b-a)*t;
  const curve=(a,b,c,d,t)=>mix(mix(mix(a,b,t),mix(b,c,t),t),mix(mix(b,c,t),mix(c,d,t),t),t);
  const lite=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4||navigator.connection?.saveData;
+ // Preserve the approach and turn. Only the drive across the tabs gets extra scroll.
+ const passStart=.708,passEnd=.956;
+ let lead,passLength,baseDistance;
+ function driveProgress(distance){
+  if(distance<=lead)return clamp(distance/baseDistance);
+  if(distance<lead+passLength)return mix(passStart,passEnd,(distance-lead)/passLength);
+  return clamp(passEnd+(distance-lead-passLength)/baseDistance)
+ }
+ // Ease into a steady cruise and brake gently, avoiding a mid-strip speed spike.
+ function cruise(t){
+  const f=clamp((t-passStart)/(passEnd-passStart)),r=.18;
+  if(f<r)return f*f/(2*r*(1-r));
+  if(f>1-r)return 1-(1-f)*(1-f)/(2*r*(1-r));
+  return (f-r/2)/(1-r)
+ }
  let live=false,raf=0,progress=0,target=0,last=0;
  let w,h,ratio,bar,tabY,tabOffset,tabWidth,nodes=[],edges=[];
  // The entire turn is independently seekable, including during reverse scroll.
@@ -68,6 +83,11 @@
   tabOffset=parseFloat(getComputedStyle(examples).paddingTop)+tag.offsetHeight+parseFloat(getComputedStyle(tag).marginBottom)+strip.offsetHeight/2;
   tabY=bar+tabOffset;
   tabWidth=strip.offsetWidth;
+  baseDistance=parseFloat(getComputedStyle(run).height)+h*.58-bar;
+  lead=baseDistance*passStart;
+  const original=baseDistance*(passEnd-passStart);
+  passLength=Math.max(original,tabWidth*1.6);
+  run.style.setProperty('--cruise-space',passLength-original+'px');
   captureGraph();
   if(live)sizeCanvas();
   scrollDrive(true)
@@ -80,8 +100,7 @@
  function scrollDrive(instant=false){
   if(run.hidden)return;
   const rect=run.getBoundingClientRect();
-  const start=h*.58,end=tabY-tabOffset;
-  target=reduced.matches?1:clamp((start-rect.top)/(rect.height+start-end));
+  target=reduced.matches?1:driveProgress(h*.58-rect.top);
   const nearby=!reduced.matches&&rect.top<h*1.1&&rect.bottom>0;
   if(!nearby&&!live&&target===progress&&!instant)return;
   if(nearby!==live){
@@ -226,7 +245,7 @@
   // Round the left turn inside the viewport even while the car is still broadside.
   const margin=width*.45+6;
   x=(x+margin+Math.hypot(x-margin,16))/2;
-  const pass=ease(t,.708,.956);
+  const pass=cruise(t);
   const exit=cx+tabWidth/2+small*.65;
   x=mix(x,exit,pass);
   const rear=x-width*.35;
