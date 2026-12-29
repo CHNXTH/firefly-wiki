@@ -33,21 +33,37 @@ function moveTab(){
   tabs.style.setProperty('--tab-'+key,value+'px');
  tabs.classList.add('ready')
 }
+const logoButton=$('.agents');
 const logos=['nio.jpg','chatgpt.png','claude.png','workbuddy.png','mark-black.png','deepseek.png','kimi.png','mark-blue.png'].map((file,i)=>{
  const img=new Image();img.alt='';img.src='assets/agents/'+file;
- img.classList.toggle('active',i===0);$('.agents').append(img);return img
+ img.classList.toggle('active',i===0);logoButton.append(img);return img
 });
-let logoIndex=0,rotation;
-new IntersectionObserver(([entry])=>{
- clearInterval(rotation);
- if(entry.isIntersecting)rotation=setInterval(()=>{
-  if(document.hidden||motionPreference.matches)return;
-  const next=(logoIndex+1)%logos.length;
-  if(!logos[next].naturalWidth)return;
+let logoIndex=0,rotation,logosVisible=false;
+function advanceLogo(manual){
+ for(let step=1;step<logos.length;step++){
+  const next=(logoIndex+step)%logos.length;
+  if(!logos[next].naturalWidth)continue;
+  logoButton.classList.toggle('manual-switch',manual);
   logos[logoIndex].classList.remove('active');
-  logos[next].classList.add('active');logoIndex=next
+  logos[next].classList.add('active');
+  logoIndex=next;
+  break
+ }
+}
+function restartRotation(){
+ clearInterval(rotation);
+ if(logosVisible)rotation=setInterval(()=>{
+  if(!document.hidden&&!motionPreference.matches)advanceLogo(false)
  },3200)
-}).observe($('.agents'));
+}
+logoButton.addEventListener('click',()=>{
+ advanceLogo(true);
+ restartRotation()
+});
+new IntersectionObserver(([entry])=>{
+ logosVisible=entry.isIntersecting;
+ restartRotation()
+}).observe(logoButton);
 let category=0;
 const indices=cases.map(()=>0);
 function select(i,n=indices[i]){

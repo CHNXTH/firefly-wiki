@@ -525,7 +525,8 @@ header .brand img{position:relative;z-index:1}
 #drive{scroll-margin-top:calc(58vh - var(--bar) + 16px)}
 /* Usage examples */
 .agents{display:grid;place-items:center;width:46px;height:46px;isolation:isolate;mix-blend-mode:multiply}
-.agents img{grid-area:1/1;width:36px;height:36px;object-fit:contain;opacity:0;transition:opacity .8s ease}
+.agents.manual-switch img{transition-duration:.42s}
+.agents img{pointer-events:none;grid-area:1/1;width:36px;height:36px;object-fit:contain;opacity:0;transition:opacity .8s ease}
 .agents img.active{opacity:1}
 .agents img:first-child{transform:scale(1.62) translateX(-3%)}
 .agents img:nth-child(4){transform:scale(1.4)}
