@@ -588,7 +588,7 @@ header.capsule::before{inset:9px var(--gutter);border-radius:42px;background:lin
 
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){header.capsule::before{background:#f5f6faf7}}
 
-.feedback{display:inline-flex;align-items:center;min-height:44px;padding-inline:12px;margin-top:14px;gap:6px;color:var(--muted);font-size:15px;font-weight:500}
+.feedback{display:inline-flex;align-items:center;min-height:44px;padding-inline:12px;margin-top:14px;gap:6px;color:var(--muted);font-size:16px;font-weight:500}
 .feedback svg{width:15px;height:15px}
 .feedback:hover,.feedback:focus-visible{color:var(--ink)}
 #faq .feedback{margin-top:22px}
