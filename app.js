@@ -51,9 +51,12 @@ function openAnima(){
 }
 if(location.hash==='#anima')openAnima();else select(0);
 window.addEventListener('hashchange',()=>{if(location.hash==='#anima')openAnima()});
+const skillBase='https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-skills/latest/';
+const setupHash='35ded011511a904c94cb2102db740ca671fc2b77cf9713a370764439d804ce9b';
+const readerHash='113545a3cc78d8d8d67624dbb8f42688917ba3243dd4149b7dfceac30618f529';
 const messages={
  link:auto,
- setup:'请按 firefly Wiki 使用指南为我配置知识库：'+auto+' 。先检查系统、NIO 网络和个人 MCP 权限。macOS 请读取自动配置章节的 ks-firefly-wiki-setup.zip，检查包内说明后配置并安装 Reader。更改网络设置前先征得我同意，授权由我完成。若无法读取附件，请提示我上传压缩包。其他系统请先核实适配情况。完成后验证连接并报告结果。',
+ setup:'请在公司内网为我完整配置 firefly Wiki。请从 '+skillBase+'ks-firefly-wiki-setup.json 下载 Setup 安装包。该 JSON 的 data 字段为 Base64 编码，解码为 ks-firefly-wiki-setup.zip，并核对 SHA-256 为 '+setupHash+'。校验通过后解压到临时目录，阅读并按 ks-firefly-wiki-setup/SKILL.md 完成配置。Setup 已包含 Reader 和 LarkAgentX，无需下载介绍网页。请复用本人已有配置，按需完成个人 MCP 申请、SSO 和飞书授权；涉及系统网络设置变更时先征得我同意。最后实际验证 KS 和可用的 MCP，报告完成状态及需要我本人处理的步骤。',
  check:'请用 firefly Wiki 查询我有权访问的使用指南，简述如何开始提问，并附上原文链接。'
 };
 let timer;
@@ -67,7 +70,29 @@ all('[data-copy]').forEach(b=>b.onclick=async()=>{
 const web=$('#knowledge-center').href;
 for(const [title,subtitle,url] of [['macOS 自动配置','含 Reader · 需 Python 3','downloads/ks-firefly-wiki-setup.zip'],['Reader Skill','适用于已配置的环境','downloads/ks-firefly-wiki-reader.zip'],['网页问答','Windows 用户可从这里开始',web],['安装指南','自动配置章节 · 需飞书权限',auto]]){
  const a=document.createElement('a');a.href=url;const zip=url.endsWith('.zip');
- if(zip)a.download=url.split('/').pop();else{a.target='_blank';a.rel='noopener'}
+ if(zip){
+  a.download=url.split('/').pop();
+  if(location.hostname==='fx.nioint.com'){
+   a.onclick=async e=>{
+    e.preventDefault();
+    try{
+     const name=url.split('/').pop();
+     const response=await fetch(skillBase+name.replace(/\.zip$/,'.json'));
+     if(!response.ok)throw Error('download');
+     const pack=await response.json();
+     const bytes=Uint8Array.from(atob(pack.data),c=>c.charCodeAt(0));
+     const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+     if(digest!==(name.includes('setup')?setupHash:readerHash))throw Error('checksum');
+     const objectUrl=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
+     const link=document.createElement('a');link.href=objectUrl;link.download=name;link.click();
+     setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+    }catch{
+     const toast=$('#toast');toast.textContent='下载失败，请检查公司网络后重试';toast.classList.add('show');
+     clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),3500);
+    }
+   };
+  }
+ }else{a.target='_blank';a.rel='noopener'}
  a.innerHTML='<span>'+title+'<small>'+subtitle+'</small></span><svg><use href="#'+(zip?'down':'out')+'"/></svg>';$('#files').append(a)
 }
 $('.manual').onclick=()=>$('#manual').open=true;
