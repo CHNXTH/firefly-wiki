@@ -264,6 +264,7 @@ function updateCover(){
  const rect=hero.getBoundingClientRect();
  const progress=Math.max(0,Math.min(1,(rect.bottom-edge)/rect.height));
  wordmark.classList.toggle('revealed',progress>=.82);
+ wordmark.parentElement.classList.toggle('capsule',edge<=wordmark.parentElement.offsetHeight+1);
  const fade=Math.max(0,Math.min(1,(progress-.37)/.4));
  const eased=fade*fade*(3-2*fade);
  intro.style.opacity=1-eased;
