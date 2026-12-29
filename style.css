@@ -526,7 +526,7 @@ header .brand img{position:relative;z-index:1}
 .agents img:first-child{transform:scale(1.62) translateX(-3%)}
 .agents img:nth-child(4){transform:scale(1.4)}
 .agents img:nth-child(6){transform:scale(1.16)}
-.agents img:last-child{transform:scale(1.08)}
+.agents img:nth-child(7){transform:scale(1.08)}
 #readMore,#swap{font-size:14px;font-weight:500;transition:background .2s}
 #readMore{margin-top:10px;color:#444886}
 #readMore:hover{text-decoration:underline;text-underline-offset:4px}
@@ -545,3 +545,6 @@ header .brand img{position:relative;z-index:1}
 html:has(#fullAnswer[open]){overflow:hidden}
 @media(max-width:560px){.tip-actions{display:flex;justify-content:space-between}#swap{padding:0 7px}#fullAnswer{padding:26px 20px}.agents{width:42px;height:42px}}
 @media(prefers-reduced-motion:reduce){.chat.play :is(#prompt,.answer){animation:none}}
+
+.agents img:nth-child(5){transform:scale(1.15)}
+.agents img:last-child{transform:scale(1.12)}

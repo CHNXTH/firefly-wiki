@@ -33,7 +33,7 @@ function moveTab(){
   tabs.style.setProperty('--tab-'+key,value+'px');
  tabs.classList.add('ready')
 }
-const logos=['nio.jpg','chatgpt.png','claude.png','workbuddy.png','doubao-color.svg','deepseek.png','kimi.png'].map((file,i)=>{
+const logos=['nio.jpg','chatgpt.png','claude.png','workbuddy.png','mark-black.png','deepseek.png','kimi.png','mark-blue.png'].map((file,i)=>{
  const img=new Image();img.alt='';img.src='assets/agents/'+file;
  img.classList.toggle('active',i===0);$('.agents').append(img);return img
 });
