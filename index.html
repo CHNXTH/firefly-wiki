@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>firefly Wiki · 团队知识库</title>
 <link rel="icon" href="assets/firefly.png">
-<link rel="stylesheet" href="style.css?v=fyfont1">
-<script defer src="app.js?v=drive1"></script>
+<link rel="stylesheet" href="style.css?v=tips2">
+<script defer src="app.js?v=tips1"></script>
 <script defer src="assets/drive/points.js"></script>
 <script defer src="drive.js?v=turn2"></script>
 </head>
@@ -91,18 +91,10 @@
 <h2 class="tag">使用技巧</h2>
 <div id="anima" class="tabs" role="group" aria-label="选择使用场景"></div>
 <div class="demo">
-<div class="demohead"><img src="assets/firefly.png" alt="">firefly Wiki <small>对话示例</small></div>
-<div class="chat"><p id="prompt"></p><div class="answer"><b></b><p></p></div></div>
-<div id="anima-panel" hidden>
-<div class="anima-head">
-<div><h3>Anima 交互原型</h3><p>切换 P / D 挡，轻触氛围环里的猫咪。</p></div>
-<a class="pill grey" href="https://chnxth.github.io/anima-demo/" target="_blank" rel="noopener noreferrer">打开原站 <svg><use href="#out"/></svg></a>
+<div class="demohead"><span class="agents" aria-hidden="true"></span><small>对话示例</small></div>
+<div class="chat" aria-live="polite"><p id="prompt"></p><div class="answer"><b></b><p></p><button id="readMore" aria-haspopup="dialog">查看完整回答 ↗</button></div></div>
+<div class="tip-actions"><button data-copy="prompt" class="pill navy"><svg><use href="#copy"/></svg>复制提问</button><button id="swap" aria-label="换一个问题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 0 0-14-3L4 10m0-5v5h5m-5 4a8 8 0 0 0 14 3l2-3m0 5v-5h-5"/></svg>换一题</button></div>
 </div>
-<div class="screen"><iframe title="Anima 车机交互演示" referrerpolicy="no-referrer" allow="fullscreen" allowfullscreen></iframe></div>
-</div>
-<button data-copy="prompt" class="pill navy"><svg><use href="#copy"/></svg>复制提问</button>
-</div>
-<a class="textlink" href="https://nio.feishu.cn/wiki/B9bIwOnKUi7AfgkQMbdcX9B5nWb" target="_blank" rel="noopener">查看 FYDC 应用案例 <svg><use href="#out"/></svg></a>
 </section>
 <section class="wrap reveal" id="install">
 <span class="tag">安装方法</span>
@@ -124,6 +116,14 @@
 </section>
 </main>
 <footer><a class="brand" href="#home"><img src="assets/firefly.png" alt="">firefly Wiki</a><span>仅限内部使用</span><a href="#home">返回顶部 ↑</a></footer>
+<dialog id="fullAnswer" aria-labelledby="answerTitle"><button class="close" aria-label="关闭">×</button><small>对话示例</small><h3 id="answerTitle"></h3><div id="answerBody"></div><div id="anima-panel" hidden>
+<div class="anima-head">
+<div><h3>Anima 交互原型</h3><p>切换 P / D 挡，轻触氛围环里的猫咪。</p></div>
+<a class="pill grey" href="https://chnxth.github.io/anima-demo/" target="_blank" rel="noopener noreferrer">打开原站 <svg><use href="#out"/></svg></a>
+</div>
+<div class="screen"><iframe title="Anima 车机交互演示" referrerpolicy="no-referrer" allow="fullscreen" allowfullscreen></iframe></div>
+</div>
+</dialog>
 <dialog id="packs"><button class="close" aria-label="关闭">×</button><h3>下载安装包</h3><p>将压缩包发给 Agent，按提示完成授权。</p><div id="files"></div><button class="textlink" data-copy="link"><svg><use href="#copy"/></svg>复制安装指南链接</button></dialog>
 <dialog id="fallback"><button class="close" aria-label="关闭">×</button><h3>选中下方文字复制</h3><textarea readonly></textarea></dialog>
 <div role="status" id="toast"></div>

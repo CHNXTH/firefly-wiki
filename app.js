@@ -1,11 +1,26 @@
 const $=q=>document.querySelector(q), all=q=>document.querySelectorAll(q);
 const guide=$('.guide').href, auto=guide+'#Qfw2dOw2Go22ukxjJftcCWxInQb';
 const cases=[
-['项目管理','对比最近两次项目周会，哪些里程碑有调整？请附会议纪要。','里程碑变更清单','按节点对比原计划与最新日期，附上两次会议的决议。未确认的日期单独标注。'],
-['整车工程','这次工程变更影响哪些车型？请列出需要复核的验证项。','变更影响分析','按车型整理变更范围、关联零件和验证项，逐项链接到变更单与试验记录。'],
-['产品体验','挪威语环境下无法唤醒 Lumo，应该先查什么？','语言与唤醒能力','先确认车辆版本、交互语言与地区配置，再核对该版本的语音能力表。区分语音播报与唤醒支持。'],
-['设计','$firefly-wiki-reader\n根据 FY 车机设计规范，制作一个支持触摸点击交互的 Anima HTML Demo。严格还原现有 Launcher 界面，包括字体、氛围环、胶囊的位置及视觉样式。支持点击底部功能入口、切换 P/D 挡状态，以及触摸氛围环触发简单的交互反馈。使用简单的 HTML 页面实现即可。'],
-['用户运营','将本月用户反馈归类，整理三个值得跟进的问题。','用户反馈摘要','按场景归纳问题，列出反馈次数、典型描述和原文。相似反馈合并，待核实原因另列。']
+['项目管理',[
+ ['对比最近两次项目周会，哪些里程碑有调整？请附会议纪要。','先看哪些日期已经确认','把已确认改期和仍在讨论的节点分开。只有会议明确通过的新日期，才写入排期。','例如，前次纪要写了周五提测，本次只说“争取下周一”，应保留周五基线，并标注下周一待确认。','逐项列出原日期、最新决议和受影响的验收节点，附两次纪要对应段落。若下游联调窗口不变，优先确认能否分批提测。'],
+ ['本周有哪些跨团队依赖需要我跟进？','先处理会卡住联调的交付','按最晚交付日排序，把还没有接收人或验收条件的任务放在前面。','例如接口文档已经发出，但测试团队还没拿到可用样例。此时文档已交付，联调依赖仍未解除。','向提供方确认样例到位时间，请接收方跑通一次调用并回填结果。周会只追踪仍有阻塞的项。'],
+ ['把评审纪要整理成一份会后行动清单。','让每条行动都有验收依据','把决策、待办和待定问题分开。每项待办写清交付物、负责人和时间。','“优化首屏体验”可以拆成两项。设计给出弱网状态稿，研发提供同一网络条件下的加载记录。','把原文链接放在每项后面。纪要没有明确负责人的，保留待认领状态，下次会议优先确认。']]],
+['整车工程',[
+ ['这次工程变更影响哪些车型？请列出需要复核的验证项。','先确认变更适用范围','按零件号、装车批次和市场配置交叉核对，再决定哪些车型需要补测。','同一车型可能在不同批次使用不同零件。先对照变更单和装车清单，把旧件、新件与切换日期对应起来。','以连接器变更为例，需复核配合尺寸、线束走向和装配空间。已有报告只覆盖旧件时，单列新件验证缺口。'],
+ ['两份试验报告结论不一致，怎么判断能否采用？','先比较试验条件','核对样件状态、环境、测试方法和判定标准。条件有差异时保留两份结论。','例如一份报告在常温下通过，另一份在低温下失败。两者可以同时成立，常温结果无法覆盖低温工况。','标明每项结果适用的工况，按当前验收标准找出缺少的样本，再决定是否安排同条件复测。'],
+ ['替换供应商后，哪些历史验证结果可以复用？','按变化点判断复用范围','先比较材料、尺寸和制造工艺，再把变化点对应到历史试验项目。','例如外形尺寸保持一致，材料配方发生变化。尺寸报告可作为对照，耐候性和老化表现仍需重新评估。','给每项报告标注样件版本、适用条件和审批状态，交给验证负责人确认复用结论。']]],
+['产品体验',[
+ ['挪威语环境下无法唤醒 Lumo，应该先查什么？','先分清界面语言和交互语言','能听到挪威语播报，不代表支持挪威语唤醒。先查看 Lumo 实际使用的交互语言。','记录车辆版本、所在市场和语音授权状态，再查对应版本的语言能力表，分别核对播报、唤醒和交互支持。','保持英语交互和授权开启，只切换界面语言，再用相同唤醒词测试。如果仅切换界面就导致失效，记录时间和设置截图，排查语言状态同步。'],
+ ['需求里写了一个功能，为什么实车找不到入口？','从交付记录确认版本范围','先查当前车型和市场的发布说明，再对照需求变更和验收记录。','设计稿展示的是预期交互。若后续评审把入口移到下一版，应按最新决议核对交付范围。','若发布记录明确已交付，检查账号权限、车辆状态和功能开关。满足条件仍不可见时，附版本号和操作路径提单。'],
+ ['如何复现一次偶发的蓝牙断连？','先固定复现条件','保留手机型号、系统版本和车辆软件版本，每轮只改变一个条件。','先用同一手机连续播放，再分别测试来电结束、重新上车和切换音源。记录声音中断时连接图标是否消失。','若连接仍在但声音消失，重点检查音频输出切换。若设备也从列表断开，保留时间点并核对连接日志。']]],
+['设计',[
+ ['按 FY 车机设计规范，做一个可切换 P/D 挡、可触摸氛围环的 Anima 交互原型。','Anima 交互原型','打开原型，切换挡位，再轻触氛围环里的猫咪。','先观察驻车时的默认状态，再切换到行驶状态，对比入口位置、信息层级和可操作区域。','触摸氛围环后观察反馈与恢复过程。原型用于讨论交互，实际功能以对应版本的交付记录为准。'],
+ ['帮我检查车机弹窗的长文案适配。','先保证关键动作完整可见','用最长语言版本和大字号测试标题、正文和操作区，优先保留操作对象和结果。','例如“删除已下载的地图”需要保留“已下载”这个范围。标题允许换行，补充说明可以放入可滚动正文。','检查最小可用宽度下两个按钮是否仍可区分，正文滚动时操作区是否稳定，关闭后焦点是否回到原入口。'],
+ ['搜索没有结果和网络断开，空状态应该怎么区分？','让下一步操作对应真实原因','无结果时帮助用户调整关键词。断网时保留输入，并提供重新加载的入口。','无结果可写“没有找到相关内容”，下方提供清除筛选。若存在历史结果，保留最近搜索以便重新选择。','断网可写“连接中断，请重试”。恢复后复用原查询，避免让用户重新输入，也不要把请求失败统计为零结果。']]],
+['用户运营',[
+ ['将本月用户反馈归类，整理三个值得跟进的问题。','先去重，再排优先级','按用户和事件合并重复反馈，结合影响范围、任务是否中断和恢复难度排序。','例如同一用户在三个渠道反馈同一次断连，计为一个事件，保留三个渠道的原文。不同版本的问题分别统计。','前三项各给出受影响人数、典型场景、脱敏引文与下一步验证方式。样本不足时标出缺口，避免用留言量代替用户数。'],
+ ['新版本上线后，投诉变少能说明体验改善了吗？','先看每千名用户的反馈量','比较相同上线天数内的反馈率，同时检查版本覆盖率和渠道变化。','假设旧版有 1 万名活跃用户、20 次投诉，新版有 2 千名、6 次投诉。总量下降，每千人投诉却从 2 次升到 3 次。','再按市场和设备拆分，检查是否由小样本或集中反馈造成。结合任务成功率判断体验变化。'],
+ ['把用户原话整理成研发能复现的问题。','把主观描述还原成操作过程','保留用户原意，补齐触发条件、实际表现和预期结果，缺失信息单列。','例如“上车后音乐总没声音”，先确认是否自动连接、进度条是否前进、切换音源后能否恢复。','整理为可重复的操作步骤，附脱敏后的版本和时间信息。把推测原因放在待验证项，避免提前归因。']]]
 ];
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 const easing='cubic-bezier(.22,.72,.22,1)';
@@ -18,35 +33,56 @@ function moveTab(){
   tabs.style.setProperty('--tab-'+key,value+'px');
  tabs.classList.add('ready')
 }
-function select(i){
+const logos=['nio.jpg','chatgpt.png','claude.png','workbuddy.png','doubao-color.svg','deepseek.png','kimi.png'].map((file,i)=>{
+ const img=new Image();img.alt='';img.src='assets/agents/'+file;
+ img.classList.toggle('active',i===0);$('.agents').append(img);return img
+});
+let logoIndex=0,rotation;
+new IntersectionObserver(([entry])=>{
+ clearInterval(rotation);
+ if(entry.isIntersecting)rotation=setInterval(()=>{
+  if(document.hidden||motionPreference.matches)return;
+  const next=(logoIndex+1)%logos.length;
+  if(!logos[next].naturalWidth)return;
+  logos[logoIndex].classList.remove('active');
+  logos[next].classList.add('active');logoIndex=next
+ },3200)
+}).observe($('.agents'));
+let category=0;
+const indices=cases.map(()=>0);
+function select(i,n=indices[i]){
  const previous=tabs.querySelector('[aria-pressed=true]');
- if(previous===tabs.children[i])return;
+ if(previous===tabs.children[i]&&indices[i]===n)return;
+ category=i;indices[i]=n;
  const height=demo.offsetHeight;
  resizingDemo?.cancel();
  all('.tabs button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
  moveTab();
- const [label,q,h,a]=cases[i];
- const design=label==='设计';
- $('#anima-panel').hidden=!design;
- $('.demo').classList.toggle('design',design);
- $('.answer').hidden=design;
+ const [q,h,...paragraphs]=cases[i][1][n];
  $('#prompt').textContent=q;
- if(previous&&!motionPreference.matches&&height!==demo.offsetHeight){
-  resizingDemo=demo.animate([{height:height+'px'},{height:demo.offsetHeight+'px'}],{duration:480,easing})
- }
+ $('.answer b').textContent=h;$('.answer p').textContent=paragraphs[0];
+ $('#answerTitle').textContent=h;
+ $('#answerBody').replaceChildren(...paragraphs.map(text=>{const p=document.createElement('p');p.textContent=text;return p}));
+ $('#anima-panel').hidden=!(i===3&&n===0);
+ $('#readMore').textContent=$('#anima-panel').hidden?'查看完整回答 ↗':'体验交互原型 ↗';
+ if(previous&&!motionPreference.matches&&height!==demo.offsetHeight)
+  resizingDemo=demo.animate([{height:height+'px'},{height:demo.offsetHeight+'px'}],{duration:320,easing});
  const chat=$('.chat');chat.classList.remove('play');void chat.offsetWidth;chat.classList.add('play');
- if(design){
-   const frame=$('#anima-panel iframe');
-   if(!frame.hasAttribute('src'))frame.src=$('.anima-head a').href;
-   return;
- }
- $('.answer b').textContent=h;$('.answer p').textContent=a;
 }
+$('#swap').onclick=()=>select(category,(indices[category]+1)%cases[category][1].length);
+$('#readMore').onclick=()=>{
+ const dialog=$('#fullAnswer');
+ if(!$('#anima-panel').hidden){
+  const frame=$('#anima-panel iframe');
+  if(!frame.hasAttribute('src'))frame.src=$('.anima-head a').href
+ }
+ dialog.showModal();dialog.scrollTop=0
+};
 cases.forEach(([label],i)=>{const b=document.createElement('button');b.className='pill';b.textContent=label;b.onclick=()=>select(i);$('.tabs').append(b)});
 new ResizeObserver(moveTab).observe(tabs);
 document.fonts.ready.then(moveTab);
 function openAnima(){
- select(cases.findIndex(([label])=>label==='设计'));
+ select(3,0);if(!$('#fullAnswer').open)$('#readMore').click();
  $('#examples').scrollIntoView({behavior:'instant'});
 }
 if(location.hash==='#anima')openAnima();else select(0);
@@ -62,7 +98,7 @@ const messages={
 let timer;
 all('[data-copy]').forEach(b=>b.onclick=async()=>{
  if(b.closest('dialog'))b.closest('dialog').close();
- const key=b.dataset.copy, txt=key==='prompt'?($('.demo').classList.contains('design')?'':'请使用 firefly Wiki，')+$('#prompt').textContent:messages[key];
+ const key=b.dataset.copy, txt=key==='prompt'?'请使用 firefly Wiki，'+$('#prompt').textContent+(category===3&&indices[3]===0?'请用 HTML 实现可触摸的 Launcher 界面，保留胶囊、氛围环和底部入口。':'请附上依据和原文链接，未确认的信息单独标注。'):messages[key];
  try{await navigator.clipboard.writeText(txt)}
  catch{const t=$('textarea');t.value=txt;$('#fallback').showModal();t.select();if(!document.execCommand('copy'))return;$('#fallback').close()}
  const toast=$('#toast');toast.textContent=key==='link'?'已复制飞书安装指南链接':key==='setup'?'已复制安装指令，请粘贴到 Agent':'已复制，请粘贴到 Agent';toast.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),2600)
