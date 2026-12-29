@@ -10,45 +10,45 @@
  function ease(t,a,b){const f=clamp((t-a)/(b-a));return f*f*(3-2*f)}
  const mix=(a,b,t)=>a+(b-a)*t;
  const curve=(a,b,c,d,t)=>mix(mix(mix(a,b,t),mix(b,c,t),t),mix(mix(b,c,t),mix(c,d,t),t),t);
- const pool=new Map(),pending=new Set(),failed=new Set();
- let wanted=0,direction=1,live=false,raf=0,progress=0,target=0,last=0;
+ const lite=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4||navigator.connection?.saveData;
+ let live=false,raf=0,progress=0,target=0,last=0;
  let w,h,ratio,bar,tabY,tabOffset,tabWidth,nodes=[],edges=[];
- const images='assets/drive/';
- // Decode a moving window at display resolution. Never keep all 150 full frames in memory.
- function fetchFrames(){
-  if(!live)return;
-  for(let j=0;j<18&&pending.size<4;j++){
-   const n=wanted+direction*(j%3===2?-Math.ceil(j/3):j-Math.floor(j/3));
-   if(n<0||n>149||pending.has(n)||pool.has(n)||failed.has(n))continue;
-   pending.add(n);
-   const img=new Image();
-   img.decoding='async';
-   img.onload=()=>{
-    pending.delete(n);
-    if(!live)return;
-    const buffer=document.createElement('canvas');
-    buffer.width=Math.min(1300,Math.ceil(w*ratio),Math.round(h*ratio*1.28));
-    buffer.height=Math.round(buffer.width*800/1840);
-    buffer.getContext('2d').drawImage(img,0,0,buffer.width,buffer.height);
-    pool.set(n,buffer);
-    if(pool.size>22){
-     const far=[...pool.keys()].sort((a,b)=>Math.abs(b-wanted)-Math.abs(a-wanted))[0];
-     pool.delete(far)
+ // The entire turn is independently seekable, including during reverse scroll.
+ const sheet=lite?'turn':'turn-hd';
+ const tile=lite?230:368,tileHeight=lite?100:160,rowsize=lite?15:10;
+ const ready=new Map(),loading=new Set();
+ function load(name){
+  if(ready.has(name)||loading.has(name))return;
+  loading.add(name);
+  const img=new Image();
+  img.decoding='async';
+  const timeout=setTimeout(()=>{img.onload=img.onerror=null;img.removeAttribute('src');loading.delete(name)},12000);
+  img.onload=img.onerror=async e=>{
+   clearTimeout(timeout);
+   try{
+    if(e.type!=='load'||!img.naturalWidth)return;
+    // Resolve image decoding ahead of the first draw, outside the scroll loop.
+    let source=img;
+    if(window.createImageBitmap){
+     try{source=await createImageBitmap(img)}catch{ /* draw the loaded image directly */ }
     }
-    if(Math.abs(n-wanted)<3)schedule();
-    fetchFrames()
-   };
-   img.onerror=()=>{pending.delete(n);failed.add(n);fetchFrames()};
-   img.src=images+String(n).padStart(3,'0')+'.webp'
-  }
+    ready.set(name,source);
+    if(live)schedule()
+   }finally{loading.delete(name)}
+  };
+  img.src='assets/drive/'+name+'.webp'
  }
- function frame(n){
-  if(n!==wanted)direction=Math.sign(n-wanted);
-  wanted=n;fetchFrames();
-  if(pool.has(n))return pool.get(n);
-  let best;
-  for(const i of pool.keys())if(best===undefined||Math.abs(i-n)<Math.abs(best-n))best=i;
-  return pool.get(best)
+ function prepare(){
+  load(sheet);
+  load('000');
+  load('149')
+ }
+ if(!reduced.matches&&!navigator.connection?.saveData)prepare();
+ if('IntersectionObserver' in window){
+  const observer=new IntersectionObserver(entries=>{
+   if(entries[0].isIntersecting&&!reduced.matches)prepare()
+  },{rootMargin:'140% 0px'});
+  observer.observe(run)
  }
  function captureGraph(){
   const graph=document.querySelector('.network');
@@ -60,8 +60,9 @@
   edges=Array.from(graph.querySelectorAll('line'),el=>[+el.dataset.a,+el.dataset.b])
  }
  function measure(){
+  if(run.hidden)return;
   run.classList.toggle('enabled',!reduced.matches);
-  w=innerWidth;h=innerHeight;ratio=Math.min(2,devicePixelRatio||1);
+  w=innerWidth;h=innerHeight;ratio=Math.min(lite?1:2,devicePixelRatio||1,Math.sqrt((lite?1500000:3200000)/(w*h)));
   bar=document.querySelector('header').offsetHeight;
 
   tabOffset=parseFloat(getComputedStyle(examples).paddingTop)+tag.offsetHeight+parseFloat(getComputedStyle(tag).marginBottom)+strip.offsetHeight/2;
@@ -77,14 +78,16 @@
  }
  function schedule(){if(!raf)raf=requestAnimationFrame(tick)}
  function scrollDrive(instant=false){
+  if(run.hidden)return;
   const rect=run.getBoundingClientRect();
   const start=h*.58,end=tabY-tabOffset;
   target=reduced.matches?1:clamp((start-rect.top)/(rect.height+start-end));
   const nearby=!reduced.matches&&rect.top<h*1.1&&rect.bottom>0;
+  if(!nearby&&!live&&target===progress&&!instant)return;
   if(nearby!==live){
    live=nearby;
-   if(live){sizeCanvas();captureGraph();fetchFrames()}
-   else{pool.clear();screen.width=screen.height=1}
+   if(live){sizeCanvas();captureGraph();prepare()}
+   else{screen.width=screen.height=1}
   }
   const changed=progress!==target;
   if(instant||!nearby||Math.abs(target-progress)>.28)progress=target;
@@ -99,6 +102,7 @@
  function gather(t,cx,cy,width){
   const expand=ease(t,.015,.155),collapse=ease(t,.125,.335);
   const r=Math.min(w*.81,(h-bar)*(w<780?.43:.53),412)*(.24+.76*expand);
+  if(t>=.4)return;
   const positions=nodes.map(([x,y])=>[cx+x*r,cy+y*r]);
   const alpha=expand*(1-ease(t,.135,.23));
   if(alpha>0){
@@ -110,7 +114,7 @@
   }
   if(!collapse)return;
   const fade=1-ease(t,.33,.405);
-  for(let i=0;i<fireflyPoints.length;i+=3){
+  for(let i=0;i<fireflyPoints.length;i+=lite?6:3){
    const [x,y]=positions[(i*37)%positions.length],tone=fireflyPoints[i+2];
    const k=ease(t,.112+(i%31)*.0015,.275+(i%23)*.001);
    const tx=cx+(fireflyPoints[i]-115)*width/230,ty=cy+(fireflyPoints[i+1]-50)*width/230;
@@ -123,9 +127,9 @@
  function questionWave(t){
   const alpha=ease(t,.065,.214)*(1-ease(t,.59,.76));
   if(!alpha)return;
-  const span=h-bar,step=w<780?12:16;
+  const span=h-bar,step=lite?24:w<780?12:16;
   context.save();
-  for(let j=0;j<16;j++){
+  for(let j=0;j<16;j+=lite?2:1){
    const v=j/15;
    context.beginPath();
    const radius=(w<780?1:1.4)*(.7+.3*Math.sin(v*Math.PI));
@@ -142,6 +146,7 @@
   context.restore()
  }
 
+ const palette=Object.fromEntries(['--lime','--lav','--paper','--ink'].map(k=>[k,getComputedStyle(document.documentElement).getPropertyValue(k).trim()]));
  const prompts=[
   '这周哪些项目节点有调整？',
   '这次变更影响哪些车型？',
@@ -158,7 +163,7 @@
   const space=h-bar,compact=w<780;
   const size=Math.min(compact?15:19,Math.max(14,w*.016),Math.max(11,space*.043));
   const height=size*2.85;
-  const styles=getComputedStyle(document.documentElement);
+  if(t<.065||t>.811)return;
   const fills=['--lav','--paper','--paper','--lav','--lime','--lime','--lav','--paper','--lav','--paper'];
   questionWave(t);
   const layout=compact?[
@@ -190,15 +195,21 @@
    context.scale(scale,scale);
    context.globalAlpha=enter*(1-leave);
    const r=Math.min(height/2,fontSize*1.425),left=side<0?0:-width;
-   context.fillStyle=styles.getPropertyValue(fills[i]).trim();
+   context.fillStyle=palette[fills[i]];
    context.beginPath();
    context.roundRect(left,-r,width,height,[r,r,side<0?r:5,side<0?5:r]);
    context.fill();
-   context.fillStyle=styles.getPropertyValue('--ink').trim();
+   context.fillStyle=palette['--ink'];
    context.fillText(text,left+width/2,size*.025);
    context.restore()
   });
   context.restore()
+ }
+ const applied=new Map();
+ function setExample(key,value){
+  if(applied.get(key)===value)return;
+  applied.set(key,value);
+  examples.style.setProperty(key,value)
  }
  function paint(t){
   const cx=w/2,cy=bar+(h-bar)*.425;
@@ -220,13 +231,13 @@
   x=mix(x,exit,pass);
   const rear=x-width*.35;
   const exposed=t<.71?0:clamp((rear-(cx-tabWidth/2))/tabWidth);
-  const rect=examples.getBoundingClientRect();
-  const lift=Math.min(0,lane-rect.top-tabOffset);
-  examples.style.setProperty('--lift',lift*ease(t,.53,.635)+'px');
-  examples.style.setProperty('--content-lift',lift*ease(t,.62,.782)+'px');
-  examples.style.setProperty('--label',ease(t,.645,.744));
-  examples.style.setProperty('--cover',(1-exposed)*100+'%');
-  strip.inert=exposed<1;
+  const runTop=t<.34?run.getBoundingClientRect().top:0;
+  const lift=t<=.53?0:Math.min(0,lane-examples.getBoundingClientRect().top-tabOffset);
+  setExample('--lift',lift*ease(t,.53,.635)+'px');
+  setExample('--content-lift',lift*ease(t,.62,.782)+'px');
+  setExample('--label',ease(t,.645,.744));
+  setExample('--cover',(1-exposed)*100+'%');
+  if(strip.inert!==(exposed<1))strip.inert=exposed<1;
   const playing=live&&t>0&&t<1;
   run.classList.toggle('playing',playing);
   document.body.classList.toggle('driving',playing);
@@ -234,11 +245,13 @@
   context.clearRect(0,0,w,h);
   const follow=light.classList.contains('visible')&&matchMedia('(min-width:1024px)').matches;
   const px=follow?lightPosition.x:w*.73,py=follow?lightPosition.y:h*.65;
-  const centerY=cy+Math.max(0,run.getBoundingClientRect().top+Math.min(160,h*.17)-cy);
+  const centerY=Math.max(cy,runTop+Math.min(160,h*.17));
   y+=centerY-cy;
   questions(t);
-  if(t<.4)gather(t,cx,centerY,width);
-  const image=frame(Math.round(149*turn));
+  if(t<.4&&nodes.length)gather(t,cx,centerY,width);
+  const cell=Math.round(149*turn);
+  const still=cell===0?ready.get('000'):cell===149?ready.get('149'):null;
+  const image=still||ready.get(sheet);
   const opacity=ease(t,.334,.403)*(1-ease(t,.928,.96));
   if(image&&opacity>0){
    const height=width/2.3;
@@ -248,7 +261,11 @@
    const shade=context.createRadialGradient(0,0,0,0,0,1);
    shade.addColorStop(0,'#16183938');shade.addColorStop(1,'#16183900');
    context.fillStyle=shade;context.fillRect(-1,-1,2,2);context.restore();
-   context.drawImage(image,x-width/2,y-height/2,width,height)
+   if(still)context.drawImage(image,x-width/2,y-height/2,width,height);
+   else context.drawImage(image,cell%rowsize*tile,Math.floor(cell/rowsize)*tileHeight,tile,tileHeight,x-width/2,y-height/2,width,height)
+  }else if(opacity>0){
+   // Keep the handoff moving even when all WebP requests fail.
+   dot(x,y,Math.min(24,width*.06),lime,opacity)
   }
   if(t<.34){
    const k=ease(t,0,.14);
@@ -261,10 +278,19 @@
  }
  function tick(time){
   raf=0;
-  const dt=Math.min(40,time-last);last=time;
+  const dt=Math.min(100,time-last);last=time;
   progress+=(target-progress)*(1-Math.exp(-dt/65));
   if(Math.abs(progress-target)<.00035)progress=target;
-  paint(progress);
+  try{paint(progress)}catch(error){
+   // A failed canvas must never hide or disable the example controls.
+   console.warn('Drive animation disabled',error);
+   run.hidden=true;
+   run.classList.remove('enabled','playing');
+   document.body.classList.remove('driving');
+   strip.inert=false;
+   live=false;
+   return
+  }
   if(progress!==target)schedule()
  }
  addEventListener('mousemove',()=>{
