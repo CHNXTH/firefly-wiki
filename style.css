@@ -553,7 +553,7 @@ html:has(#fullAnswer[open]){overflow:hidden}
 header{--gutter:max(3.5vw,calc((100% - 1240px)/2));--pad:26px;transition:padding-inline .46s var(--ease)}
 header::before{content:"";position:absolute;inset:0;z-index:-1;background:#fffffff0;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);pointer-events:none;transition:inset .46s var(--ease),border-radius .46s var(--ease),background .35s,box-shadow .35s}
 header.capsule{padding-inline:calc(var(--gutter) + var(--pad)) calc(var(--gutter) + 12px)}
-header.capsule::before{inset:9px var(--gutter);border-radius:42px;background:rgba(245,246,250,.89);box-shadow:0 4px 20px #1922480b,inset 0 0 0 1px #19224808}
+header.capsule::before{inset:9px var(--gutter);border-radius:42px;background:rgba(245,246,250,.78);-webkit-backdrop-filter:blur(26px) saturate(130%);backdrop-filter:blur(26px) saturate(130%);box-shadow:0 4px 20px #1922480b,inset 0 0 0 1px #19224808}
 @media(min-width:821px) and (max-width:1160px){
  header{--gutter:1.6vw;--pad:18px}
  header nav{position:static;transform:none;gap:clamp(12px,1.85vw,21px)}
