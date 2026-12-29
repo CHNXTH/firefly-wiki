@@ -244,7 +244,7 @@ $('[data-dialog]').onclick=()=>$('#packs').showModal();
 $('.tutorial-trigger').onclick=()=>{
  const dialog=$('#tutorial'),media=dialog.querySelector('.tutorial-media'),video=media.querySelector('video');
  if(media.dataset.videoSrc&&!video.getAttribute('src')){
-  video.src=media.dataset.videoSrc;video.hidden=false;media.querySelector('.tutorial-placeholder').hidden=true;
+  video.src=location.hostname.endsWith("github.io") ? media.dataset.fxVideoSrc : media.dataset.videoSrc;video.hidden=false;video.load();media.querySelector('.tutorial-placeholder').hidden=true;
   media.querySelector('.tutorial-placeholder').style.display='none'
  }
  dialog.showModal()
