@@ -72,7 +72,7 @@ article span{background:var(--lav);border-radius:50%;width:56px;line-height:56px
 h3{font-weight:500;font-size:25px}
 article p,details p,dialog p{margin-top:6px;color:var(--muted);line-height:1.8}
 details{text-align:left;border-top:1px solid #e8e9ef;padding:24px 0}
-details:last-child{border-bottom:1px solid #e8e9ef}
+details:last-of-type{border-bottom:1px solid #e8e9ef}
 summary{list-style:none;font-size:20px;justify-content:space-between;font-weight:500}
 summary::-webkit-details-marker{display:none}
 summary:after{content:'+';font-size:26px;transition:.3s}
@@ -515,7 +515,7 @@ header .brand img{position:relative;z-index:1}
  #drive.playing canvas{visibility:visible}
  body.driving .pointer-light.visible{opacity:0;transition:none}
  #drive.enabled+#examples{padding-top:20px}
- #drive.enabled+#examples>:is(.demo,.textlink){translate:0 var(--content-lift,0px)}
+ #drive.enabled+#examples>:is(.demo,.feedback){translate:0 var(--content-lift,0px)}
  #drive.enabled+#examples>.tag,#drive.enabled+#examples>.tabs{
   translate:0 var(--lift,0px)
  }
@@ -587,3 +587,12 @@ header.capsule::before{inset:9px var(--gutter);border-radius:42px;background:lin
 @media(prefers-reduced-motion:reduce){header,header::before{transition:none}}
 
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){header.capsule::before{background:#f5f6faf7}}
+
+.feedback{display:inline-flex;align-items:center;min-height:44px;padding-inline:12px;margin-top:14px;gap:6px;color:var(--muted);font-size:15px;font-weight:500}
+.feedback svg{width:15px;height:15px}
+.feedback:hover,.feedback:focus-visible{color:var(--ink)}
+#faq .feedback{margin-top:22px}
+@media(prefers-reduced-motion:no-preference){
+ .feedback svg{transition:transform .24s var(--ease)}
+ .feedback:hover svg{transform:translate(2px,-2px)}
+}
