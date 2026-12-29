@@ -553,7 +553,7 @@ html:has(#fullAnswer[open]){overflow:hidden}
 header{--gutter:max(3.5vw,calc((100% - 1240px)/2));--pad:26px;transition:padding-inline .46s var(--ease)}
 header::before{content:"";position:absolute;inset:0;z-index:-1;background:#fffffff0;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);pointer-events:none;transition:inset .46s var(--ease),border-radius .46s var(--ease),background .35s,box-shadow .35s}
 header.capsule{padding-inline:calc(var(--gutter) + var(--pad)) calc(var(--gutter) + 12px)}
-header.capsule::before{inset:9px var(--gutter);border-radius:42px;background:rgba(245,246,250,.78);-webkit-backdrop-filter:blur(26px) saturate(130%);backdrop-filter:blur(26px) saturate(130%);box-shadow:0 4px 20px #1922480b,inset 0 0 0 1px #19224808}
+header.capsule::before{inset:9px var(--gutter);border-radius:42px;background:linear-gradient(115deg,#ffffff52,transparent 28%,transparent 72%,#ffffff38),linear-gradient(180deg,#ffffff26,transparent 46%,#c9d4ff1c),rgba(245,246,250,.66);-webkit-backdrop-filter:blur(26px) saturate(130%);backdrop-filter:blur(26px) saturate(130%);box-shadow:0 5px 22px #19224810,0 1px 3px #1922480a,inset 0 1px 1px #fffffffa,inset 1px 0 2px #ffffffc9,inset -1px -1px 2px #ffffffab,inset 0 -3px 7px #9faad91c}
 @media(min-width:821px) and (max-width:1160px){
  header{--gutter:1.6vw;--pad:18px}
  header nav{position:static;transform:none;gap:clamp(12px,1.85vw,21px)}
@@ -581,3 +581,5 @@ header.capsule::before{inset:9px var(--gutter);border-radius:42px;background:rgb
 }
 @media(max-width:345px){header .header-links .pill{padding-inline:5px;font-size:11px}header .menu{margin-left:2px}}
 @media(prefers-reduced-motion:reduce){header,header::before{transition:none}}
+
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){header.capsule::before{background:#f5f6faf7}}
