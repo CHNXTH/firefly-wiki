@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>firefly Wiki · 团队知识库</title>
 <link rel="icon" href="assets/firefly.png">
-<link rel="stylesheet" href="style.css?v=cases2">
-<script defer src="app.js?v=cases2"></script>
+<link rel="stylesheet" href="style.css?v=faq3">
+<script defer src="app.js?v=faq3"></script>
 <script defer src="assets/drive/points.js"></script>
 <script defer src="drive.js?v=turn2"></script>
 </head>
@@ -81,7 +81,7 @@
 <ol class="cloud-flow" aria-label="云端知识检索流程">
  <li>AI Agent</li><li>Reader Skill</li><li>MCP · KS CLI</li><li><a href="https://ks-admin.nioint.com/workspaces/NKC/KS/default?workspaceCode=firefly_wiki" target="_blank" rel="noopener noreferrer">NIO 知识中心 <svg aria-hidden="true"><use href="#out"/></svg></a></li>
 </ol>
-<p class="principle">我们持续优化 Reader Skill 的检索效率，完善 firefly 业务知识本体，让 AI 更准确地理解业务概念与模块之间的关系。</p>
+<p class="principle">通过 Reader Skill，AI 可以在本人权限范围内检索资料、核对版本并附上原文链接。持续完善业务知识本体，帮助 AI 理解模块之间的关系，区分已发布、规划和待确认的内容。</p>
 <a class="textlink" href="https://nio.feishu.cn/wiki/Kx0iwKsvhixzXZkffQYcRgawnkg" target="_blank" rel="noopener">了解更多 <svg><use href="#out"/></svg></a>
 </div>
 </section>
@@ -89,6 +89,7 @@
 <div id="drive" aria-hidden="true"><canvas></canvas></div>
 <section id="examples" class="wrap reveal">
 <h2 class="tag">使用技巧</h2>
+<p class="examples-intro">先调用 Reader Skill，再写下具体问题。切换部门或点击「换一题」，查看不同场景的回答示例与依据。</p>
 <div id="anima" class="tabs" role="group" aria-label="选择使用场景"></div>
 <div class="demo">
 <div class="demohead"><button type="button" class="agents" aria-label="切换到下一个 AI 助手图标"></button><small>对话示例</small></div>
@@ -111,10 +112,13 @@
 </section>
 <section class="wrap reveal" id="faq">
 <h2>常见问题</h2>
-<details><summary>可以直接在网页上提问吗？</summary><p>连接公司网络后，打开知识中心，选择有权访问的知识库即可提问。</p><a class="textlink" target="_blank" rel="noopener" href="https://ks-admin.nioint.com/workspaces/NKC/KS/default?workspaceCode=firefly_wiki">打开网页问答 <svg><use href="#out"/></svg></a></details><details><summary>日常如何提问？</summary><p>说明业务背景、版本范围和期望结果。例如「用 firefly Wiki 对比最近两版方案，列出改动、原因和原文链接」。</p></details>
-<details><summary>Agent 无法读取飞书链接怎么办？</summary><p>登录 NIO 飞书，从使用指南下载配置包，直接发送给 Agent。首次安装仍需本人授权。</p></details>
-<details><summary>为什么无法访问知识中心？</summary><p>请确认已连接公司内网或飞连 VPN，并检查知识中心 MCP 的个人权限。若仅部分资料无法访问，请联系对应部门确认阅读权限。</p></details>
-<details><summary>如何选择模型？</summary><p>优先使用 NIO ModelSight。蔚来高度机密（L4）数据仅可使用公司本地化自建 AI 工具或服务处理。</p></details>
+<details><summary>有哪几种使用方式？该怎么选？</summary><p>主要有三种入口，背后是同一套 firefly Wiki 知识与本人权限体系。</p><ul><li>网页端：打开<a class="source-link" href="https://ks-admin.nioint.com/workspaces/NKC/KS/default?workspaceCode=firefly_wiki" target="_blank" rel="noopener noreferrer">知识中心</a>直接提问，适合快速查定义、看原文，不需要额外配置。</li><li>飞书机器人：在飞书会话里直接 @机器人提问，适合日常协作、群聊中随手查证。</li><li>Agent（@ks-firefly-wiki-reader）：在 Agent 中 @ 这个 Skill 提问题，适合需要多轮核对、取原图、读表格或会议逐字稿，并把结果继续整理成 PPT、网页、图表和 Demo 的场景。</li></ul></details>
+<details><summary>能检索到哪些内容？覆盖全量飞书资料吗？</summary><p>覆盖 firefly 事业部完整 Wiki（空间 ID 200671，code firefly_wiki），也就是维护在部门知识库中的全量飞书内容：产品 PRD、交互与视觉规范、设计与 Figma 资料、项目和版本规划、周会与评审纪要、决策记录、用户反馈与运营复盘等。</p><p>知识中心每天同步 Firefly 飞书知识库，正常情况下更新不到 1 天就会反映过来；人工整理节点约每周更新一次。核对刚改动的内容或现行条款时，以有权访问的飞书原文为准。</p></details>
+<details><summary>日常怎么提问，结果更准确？</summary><p>@ 这个 Skill 后，用自然语言把问题说具体即可。带上模块名、版本号、时间范围或文档标题，命中会明显更准。</p><ul><li>「对比最近两次项目周会，哪些里程碑有调整？请附会议纪要。」</li><li>「BL230 AI 推歌目前是什么状态？能当作已上线能力引用吗？」</li><li>「用户反馈里哪些已有研发票？帮我逐条分层。」</li></ul><p>已知准确标题或知识 ID 时可直接定位文档；需要看图片、表格或会议讨论时，在问题里直接说明。</p></details>
+<details><summary>回答里的结论一定可靠吗？怎么追溯原文？</summary><p>只基于 firefly Wiki 空间内可核验的材料作答，并附上原文链接、文档版本和适用范围。回答会明确区分「已发布 / 规划 / WIP / 评审方案 / 待确认」。</p><p>PRD、设计稿或周会讨论都不等于已经上线；不同来源冲突时会保留差异，说明现行依据。点开来源链接即可自行核对。</p></details>
+<details><summary>为什么无法访问知识中心，或者搜不到内容？</summary><p>按顺序排查三件事：</p><ol><li><strong>公司内网</strong>：需连接 NIO 公司网络，或通过飞连公司 VPN 接入，代理使用统一 PAC；未接入内网时无法正常检索。</li><li><strong>本人权限</strong>：用本人账号完成 KS SSO 与空间只读权限。飞书知识库集成节点 1:1 同步飞书原文权限，人工整理节点按部门内部统一授权管理；能看到搜索线索不代表有权读取全部原文。</li><li><strong>同步与检索</strong>：刚更新的内容可能尚未同步；搜索为空不代表资料不存在，可换关键词或按准确标题定位，必要时核对飞书原文。</li></ol><p>网络故障、权限不足或搜索无结果都不会反复触发登录，按对应原因处理即可。</p></details>
+<details><summary>Agent 读取不到飞书图片、表格或会议记录怎么办？</summary><p>这类能力依赖本人有效的飞书会话。若取图、读表格或查会议失败，先用 Setup 或扫码恢复本人飞书登录与导出会话，一般无需重装 Skill；有有效会话时不会重复扫码。</p><p>需要注意，多维表格和电子表格转成 Markdown 后，格式、公式或图片呈现可能有差异，重要数据请与原表核对；画板等内容必要时需在飞书中查看。拒绝飞书授权时，常规知识中心检索仍可在已有权限范围内进行。</p></details>
+<details><summary>直接在网页上使用和在本地 Agent 上使用有什么区别？</summary><p>网页端适合快速查资料、看原文；需要结合图片、表格、会议逐字稿做交叉核对，或把结论继续加工成 PPT、网页、数据图表与可交互 Demo 时，在 Agent 中 @ ks-firefly-wiki-reader 更合适。</p><p>三种方式共享同一套知识与权限。</p></details>
 <a class="feedback" href="https://nio.feishu.cn/share/base/form/shrcnXSK33eY82cgSBvbUdG4Pnc" target="_blank" rel="noopener noreferrer" aria-label="我要反馈（在新标签页打开飞书表单）">我要反馈<svg aria-hidden="true"><use href="#out"/></svg></a>
 </section>
 </main>
