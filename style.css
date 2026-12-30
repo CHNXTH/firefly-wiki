@@ -40,9 +40,11 @@ h1{font-size:clamp(84px,8.5vw,144px);line-height:1.14;letter-spacing:-.055em;fon
 .actions{justify-content:center;gap:14px}
 .actions .pill{min-height:56px;padding:0 29px;font-size:18px}
 .manual,.textlink{justify-content:center;gap:7px;font-size:15px;margin:22px auto 0;width:max-content}
-.manual{color:var(--muted)}
+.manual{color:var(--ink);font-size:16px;font-weight:500;min-height:44px;margin-top:12px;gap:8px;background:none;border:0}
+.manual svg{width:19px;height:19px}
+.manual:hover{color:#444886}
 .textlink svg,.manual svg{transition:.3s}
-.textlink:hover svg,.manual:hover svg{transform:translateX(4px)}
+.textlink:hover svg{transform:translateX(4px)}
 .intro>*{animation:appear .85s cubic-bezier(.16,.7,.2,1) both}
 .intro p{animation-delay:.08s}.actions{animation-delay:.16s}.manual{animation-delay:.24s}
 @keyframes appear{from{opacity:0;transform:translateY(12px)}}

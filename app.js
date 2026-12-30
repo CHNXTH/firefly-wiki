@@ -144,12 +144,25 @@ function openAnima(){
 }
 if(location.hash==='#anima')openAnima();else select(0);
 window.addEventListener('hashchange',()=>{if(location.hash==='#anima')openAnima()});
-const skillBase='https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-skills/latest/';
-const setupHash='35ded011511a904c94cb2102db740ca671fc2b77cf9713a370764439d804ce9b';
-const readerHash='113545a3cc78d8d8d67624dbb8f42688917ba3243dd4149b7dfceac30618f529';
+const skillBase='https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-skills/revision/20261230083515-f0c3fb0c/';
+const setupHash='fd3ff3dfd91aaafb48a34f326fb0e59ff54fb5e09f5ea7b93572d9d5e60499fc';
+const readerHash='a2bb42979db887658c44de71f6e2250efbd67077c32865426562944f957eb0c3';
 const messages={
  link:auto,
- setup:'请在公司内网为我完整配置 firefly Wiki。请从 '+skillBase+'ks-firefly-wiki-setup.json 下载 Setup 安装包。该 JSON 的 data 字段为 Base64 编码，解码为 ks-firefly-wiki-setup.zip，并核对 SHA-256 为 '+setupHash+'。校验通过后解压到临时目录，阅读并按 ks-firefly-wiki-setup/SKILL.md 完成配置。Setup 已包含 Reader 和 LarkAgentX，无需下载介绍网页。请复用本人已有配置，按需完成个人 MCP 申请、SSO 和飞书授权；涉及系统网络设置变更时先征得我同意。最后实际验证 KS 和可用的 MCP，报告完成状态及需要我本人处理的步骤。',
+ setup:`请在NIO内网完整配置 firefly Wiki（KS、个人 MCP、Reader、飞书和 Firefly Kit）。
+${skillBase}ks-firefly-wiki-setup.json
+
+1. 将 data 按 Base64 解码为 ZIP，核对 SHA-256。
+2. 校验通过后解压到临时目录，按 ks-firefly-wiki-setup/SKILL.md 安装并验证。修改网络前先征得我同意。
+
+SHA-256：${setupHash}`,
+ update:`请在 NIO 内网仅更新当前 Agent 的 ks-firefly-wiki-reader。不要运行 Setup，不改动其他 Skill、网络、登录或个人配置。
+${skillBase}ks-firefly-wiki-setup.json
+
+1. 将 JSON 的 data 按 Base64 解码为 ZIP，校验 Setup SHA-256：${setupHash}
+2. 仅提取 ks-firefly-wiki-setup/assets/ks-firefly-wiki-reader.zip，校验 Reader SHA-256：${readerHash}
+3. 任一校验失败立即停止。校验通过后在临时目录解压 Reader，核对 SKILL.md 和当前 Agent 实际使用的同名目录。内容一致则跳过。未安装时只安装 Reader。更新前备份原目录，保留个人配置，遇到本地修改冲突先询问我。
+4. 验证 Reader 可加载并执行一次只读查询，报告结果。安装损坏时恢复备份。权限或网络问题单独说明。`,
  check:'请用 firefly Wiki 查询我有权访问的使用指南，简述如何开始提问，并附上原文链接。'
 };
 let timer;
@@ -160,10 +173,10 @@ all('[data-copy]').forEach(b=>b.onclick=async()=>{
  catch{const t=$('textarea');t.value=txt;$('#fallback').showModal();t.select();if(!document.execCommand('copy'))return;$('#fallback').close()}
  const toast=$('#toast');
  toast.classList.toggle('near-header',key==='prompt'&&b.getBoundingClientRect().bottom>innerHeight-100);
- toast.textContent=key==='link'?'已复制飞书安装指南链接':key==='setup'?'指令已复制。粘贴到任意 Agent，按提示完成配置。':'已复制，请粘贴到 Agent';toast.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),2600)
+ toast.textContent=key==='link'?'已复制飞书安装指南链接':key==='update'?'更新指令已复制，发给 Agent 即可更新 Reader。':key==='setup'?'指令已复制。粘贴到任意 Agent，按提示完成配置。':'已复制，请粘贴到 Agent';toast.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),2600)
 });
 const web=$('#knowledge-center').href;
-for(const [title,subtitle,url] of [['macOS 自动配置','含 Reader · 需 Python 3','downloads/ks-firefly-wiki-setup.zip'],['Reader Skill','适用于已配置的环境','downloads/ks-firefly-wiki-reader.zip'],['网页问答','Windows 用户可从这里开始',web],['安装指南','自动配置章节 · 需飞书权限',auto]]){
+for(const [title,subtitle,url] of [['macOS 自动配置','含 Reader、飞书与 Kit 入口 · 需 Python 3','downloads/ks-firefly-wiki-setup.zip'],['Reader Skill','仅安装或更新 Reader','downloads/ks-firefly-wiki-reader.zip'],['网页问答','Windows 用户可从这里开始',web],['安装指南','自动配置章节 · 需飞书权限',auto]]){
  const a=document.createElement('a');a.href=url;const zip=url.endsWith('.zip');
  if(zip){
   a.download=url.split('/').pop();
@@ -192,7 +205,6 @@ for(const [title,subtitle,url] of [['macOS 自动配置','含 Reader · 需 Pyth
  }else{a.target='_blank';a.rel='noopener'}
  a.innerHTML='<span>'+title+'<small>'+subtitle+'</small></span><svg><use href="#'+(zip?'down':'out')+'"/></svg>';$('#files').append(a)
 }
-$('.manual').onclick=()=>$('#manual').open=true;
 $('#manual a').href=guide+'#N9ZId4wENoDOvYxqPFNcNPTanyd';
 $('[data-dialog]').onclick=()=>{
  $('#downloadError').hidden=true;
