@@ -91,7 +91,10 @@ function renderAnswer(item){
 }
 // All exchanges share a grid cell, so switching cases never changes its height.
 const chat=$('.chat');
-const exchanges=cases.map(([,items])=>items.map(item=>{
+let exchanges;
+function buildCases(){
+ chat.replaceChildren();tabs.replaceChildren();
+ exchanges=cases.map(([,items])=>items.map(item=>{
  const row=$('#caseTemplate').content.firstElementChild.cloneNode(true);
  row.inert=true;
  row.querySelector('.prompt span').textContent=item.question;
@@ -103,6 +106,7 @@ const exchanges=cases.map(([,items])=>items.map(item=>{
  chat.append(row);
  return row
 }));
+}
 let category=0,activeCase;
 const indices=cases.map(()=>0);
 function select(i,n=indices[i]){
@@ -132,7 +136,12 @@ function openAnswer(item){
  }
  if(!dialog.open)dialog.showModal();dialog.scrollTop=0
 };
-cases.forEach(([label],i)=>{const b=document.createElement('button');b.className='pill';b.textContent=label;b.onclick=()=>select(i);$('.tabs').append(b)});
+function refreshCases(){
+ activeCase=null;indices.length=cases.length;indices.fill(0);buildCases();
+ cases.forEach(([label],i)=>{const b=document.createElement('button');b.className='pill';b.textContent=label;b.onclick=()=>select(i);$('.tabs').append(b)});
+ select(0);
+}
+refreshCases();
 new ResizeObserver(moveTab).observe(tabs);
 document.fonts.ready.then(moveTab);
 function openAnima(){

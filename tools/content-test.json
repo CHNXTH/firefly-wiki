@@ -1,0 +1,10 @@
+[
+ {"user":"visitor","path":"/admin/faq","expect":{"status":403}},
+ {"user":"visitor","method":"POST","path":"/admin/faq","body":{"username":"travis.xie"},"expect":{"status":403}},
+ {"user":"visitor","method":"POST","path":"/read/faq","expect":{"status":403}},
+ {"user":"travis.xie","path":"/admin/faq","expect":{"status":200}},
+ {"user":"travis.xie","method":"POST","path":"/admin/faq","headers":{"content-type":"application/json"},"body":{"version":0,"items":[{"id":"test","category":"测试","title":"标题","body":"正文","media":[],"url":"javascript:alert(1)"}]},"expect":{"status":422}},
+ {"user":"travis.xie","method":"POST","path":"/admin/faq","headers":{"content-type":"application/json"},"body":{"version":0,"items":[{"id":"test","category":"测试","title":"标题","body":"正文","media":[]}]},"expect":{"status":200}},
+ {"user":"visitor","path":"/read/faq","expect":{"status":200,"json":{"version":1}}},
+ {"user":"travis.xie","method":"POST","path":"/admin/faq","headers":{"content-type":"application/json"},"body":{"version":0,"items":[{"id":"test","category":"测试","title":"标题","body":"正文","media":[]}]},"expect":{"status":409}}
+]

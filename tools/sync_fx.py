@@ -67,7 +67,8 @@ def main():
  base,packs=read_release(src['version'])
  print(base,packs[0][0],flush=True)
  site=tmp/'source';site.mkdir()
- for f in live['filePaths']:
+ files=set(live['filePaths']) | {'library.js'}
+ for f in sorted(files):
   x=root/f
   check(not Path(f).is_absolute() and '..' not in Path(f).parts and x.resolve()==x and x.is_file(),'Check missing or invalid site file '+f)
   (site/f).parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(x,site/f)
@@ -84,9 +85,9 @@ def main():
  env=dict(os.environ,NODE_OPTIONS='--require="'+str(root/'tools/fx-pace.cjs')+'"')
  rec=json.loads(subprocess.check_output(['fx-agent-pages','revision','publish','--dir','site','--entry','index.html','--json'],cwd=out,env=env))
  m=rec['manifest'];v=m['revision'];url=host+intro+'/revision/'+v+'/'
- check(m['page']==intro and m['fileCount']==live['fileCount'] and rec['access']['revisionUrl']==url,'Check FX receipt')
+ check(m['page']==intro and m['fileCount']==len(files) and rec['access']['revisionUrl']==url,'Check FX receipt')
  def verify(u):
-  for f in ['index.html','app.js','style.css','assets/firefly.png']:
+  for f in ['index.html','app.js','style.css','library.js','cases.js','assets/firefly.png']:
    check(get(u+('' if f=='index.html' else f))==(site/f).read_bytes(),'FX mismatch '+f)
  verify(url);guard()
  fx(out,'release','select','--revision',v,'--for-sure')

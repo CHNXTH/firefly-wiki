@@ -1,0 +1,282 @@
+(()=>{
+const fallbackFAQ=[
+ {
+  "id": "start",
+  "category": "快速入门",
+  "title": "有哪些使用方式？该怎么选？",
+  "body": "Firefly Wiki 提供网页、飞书机器人和 Agent 三种使用方式，均按本人权限访问同一套知识。\n• 网页端：打开知识中心即可提问，适合快速查询概念、核对原文。\n• 飞书机器人：在会话中 @机器人提问，适合团队讨论时随手查证。\n• Agent：调用 $ks-firefly-wiki-reader 后提问，适合多轮核对、查看原图和表格、读取会议逐字稿，或将结果整理成 PPT、网页、图表和交互演示。",
+  "media": []
+ },
+ {
+  "id": "scope",
+  "category": "知识检索",
+  "title": "知识中心可以检索哪些资料？",
+  "body": "知识中心覆盖 firefly 事业部维护的飞书 Wiki（空间 ID 200671，code firefly_wiki），包括产品 PRD、交互与视觉规范、Figma 资料、项目及版本规划、周会与评审纪要、决策记录、用户反馈和运营复盘等。\n知识中心每天同步 Firefly 飞书知识库，通常在 24 小时内完成内容更新。人工整理的知识节点约每周更新一次。核对最新内容或现行条款时，请以本人有权访问的飞书原文为准。",
+  "media": []
+ },
+ {
+  "id": "ask",
+  "category": "使用技巧",
+  "title": "怎样提问才能更准确地找到资料？",
+  "body": "调用 $ks-firefly-wiki-reader 后，直接描述问题即可。补充模块名、版本号、时间范围或文档标题，有助于缩小检索范围。\n• 对比最近两次项目周会，哪些里程碑有调整？请附会议纪要。\n• BL230 AI 推歌目前是什么状态？能作为已上线能力引用吗？\n• 用户反馈中哪些已有研发票？请按处理状态分类。\n知道文档标题或知识 ID 时，可以直接提供。需要核对图片、表格或会议讨论，也可以在问题中说明。",
+  "media": []
+ },
+ {
+  "id": "source",
+  "category": "知识检索",
+  "title": "如何核实回答并找到原文？",
+  "body": "回答基于 firefly Wiki 中可核验的资料，并尽可能附上原文链接、文档版本和适用范围。点击来源链接即可核对。\n回答会区分已发布、规划、开发中（WIP）、评审方案和待确认等状态。PRD、设计稿和会议讨论不能单独证明功能已上线。来源存在差异时，回答会说明差异及所依据的材料。",
+  "media": []
+ },
+ {
+  "id": "access",
+  "category": "故障排查",
+  "title": "为什么打不开知识中心，或搜不到资料？",
+  "body": "建议依次检查网络、权限和同步情况。\n• 公司网络：连接 NIO 内网或通过飞连 VPN 接入，使用统一 PAC 代理。\n• 本人权限：使用本人账号完成 KS SSO，并确认已获得空间只读权限。飞书集成节点同步原文权限，人工整理节点按部门授权管理。搜索到线索后，仍需具备原文访问权限。\n• 同步与检索：刚更新的资料可能尚未同步。可尝试更换关键词、输入准确标题，或直接核对飞书原文。\n网络故障、权限不足或检索无结果时，系统不会反复触发登录。请按对应原因处理。",
+  "media": []
+ },
+ {
+  "id": "media",
+  "category": "故障排查",
+  "title": "Agent 读不到飞书图片、表格或会议记录怎么办？",
+  "body": "读取这些内容需要有效的本人飞书会话。可通过 Setup 或按提示扫码恢复登录和导出会话，通常无需重装 Skill。会话有效时无需重复扫码。\n多维表格和电子表格转换为 Markdown 后，格式、公式或图片可能有所变化。重要数据请与原表核对，画板等内容可在飞书中查看。若未授权飞书，仍可在已有权限范围内检索知识中心。",
+  "media": []
+ },
+ {
+  "id": "agent",
+  "category": "快速入门",
+  "title": "网页端和本地 Agent 有什么区别？",
+  "body": "网页端适合快速查资料、核对原文。需要结合图片、表格和会议逐字稿开展多轮核对，或继续制作 PPT、网页、数据图表和交互演示时，可以在本地 Agent 中调用 $ks-firefly-wiki-reader。\n网页端、飞书机器人和 Agent 使用同一套知识与权限体系，可按任务选择入口。",
+  "media": []
+ }
+];
+const params=new URLSearchParams(location.search),admin=params.has('admin'),question=params.get('question');
+const endpoint='https://fxs.nioint.com/api/functions/run/travis.xie/firefly-wiki-content/';
+const el=(tag,cls='',value='')=>Object.assign(document.createElement(tag),{className:cls,textContent:value});
+const button=(label,fn,cls='')=>Object.assign(el('button',cls,label),{onclick:fn,type:'button'});
+const steps=Array.from(all('#install > details,.steps article'));
+const defaults={
+ faq:fallbackFAQ,
+ examples:cases.flatMap(([department,items])=>items.map(x=>({...x,department}))),
+ install:[{title:$('#install h2').textContent,body:$('#install > p').textContent},...steps.map(x=>{
+  const control=x.querySelector('a,button');
+  return {title:x.querySelector('h3,summary').textContent,body:Array.from(x.querySelectorAll('p'),p=>p.textContent).join('\n'),action:control?.textContent.trim(),url:control?.href}
+ })]
+};
+async function request(key,payload){
+ const res=await fetch(endpoint+(admin?'admin/':'read/')+key,{
+  credentials:'include',headers:{'x-fx-fn':'2',...(payload?{'Content-Type':'application/json'}:{})},
+  method:payload?'POST':'GET',body:payload?JSON.stringify(payload):undefined,signal:AbortSignal.timeout(12000)
+ });
+ const data=await res.json();
+ if(res.status===401&&data.extra?.loginPath){
+  const login=new URL(data.extra.loginPath,endpoint);
+  if(login.origin===new URL(endpoint).origin){
+   const err=new Error('请登录 FX 后重新打开本页');err.login=login.href;
+   if(!admin&&!$('#fxLogin')){
+    const link=Object.assign(el('a','feedback','登录 FX 查看最新内容 ↗'),{id:'fxLogin',href:err.login});
+    ($('#faq h2')||document.body).after(link)
+   }
+   throw err
+  }
+ }
+ if(!res.ok||!Number.isInteger(data.version))throw Error(res.status===401?'请先登录 FX，再刷新此页':res.status===403?'仅管理员可访问':data.error||'无法读取 FX 数据，请稍后重试');
+ return data;
+}
+function applySteps(data){
+ $('#install h2').textContent=data[0].title;$('#install > p').textContent=data[0].body;
+ steps.forEach((step,i)=>{
+  const x=data[i+1],action=step.querySelector('a,button');
+  step.querySelector('h3,summary').textContent=x.title;
+  step.querySelectorAll('p').forEach(p=>p.remove());
+  step.querySelector('h3,summary').after(...x.body.split('\n').map(t=>el('p','',t)));
+  if(action){action.firstChild.nodeValue=x.action+' ';if(x.url)action.href=x.url}
+ })
+}
+function applyCases(data){
+ const groups=new Map();
+ for(const x of data){
+  if(!groups.has(x.department))groups.set(x.department,[]);
+  groups.get(x.department).push(x)
+ }
+ cases.splice(0,cases.length,...groups.entries());refreshCases();
+ if(location.hash==='#anima')openAnima()
+}
+function visual(x){
+ const box=el('div','cover');
+ const first=x.media.find(m=>m.type==='image');
+ const src=x.cover||first?.url;
+ const art=()=>{
+  const names=['start','scope','ask','source','access','media','agent'];
+  const i=Math.max(0,names.indexOf(x.id));
+  box.dataset.art=i;
+  const paths=[
+   'M9 12h30v21H24l-9 6v-6H9z M17 22h.2 M24 22h.2 M31 22h.2',
+   'M8 14l16-7 16 7-16 7z M8 23l16 7 16-7 M8 32l16 7 16-7',
+   'M8 14l10 10L8 34 M24 34h15 M33 8v10 M28 13h10',
+   'M10 9h20l7 7v23H10z M17 19h9 M17 28l5 5 9-10',
+   'M24 6l15 6v9q0 13-15 21Q9 34 9 21v-9z M17 23l5 5 10-10',
+   'M6 11h36v26H6z M20 18v12l10-6z',
+   'M6 9h36v24H6z M24 33v6 M16 39h16 M13 17l5 4-5 4 M23 25h8'
+  ];
+  box.innerHTML='<div><svg viewBox="0 0 48 48" aria-hidden="true"><path d="'+paths[i]+'"/></svg></div>'
+ };
+ if(!src&&!x.media.length)art();
+ else{
+  const media=el(src?'img':'video');
+  media.onerror=art;
+  if(src){media.alt='';media.loading='lazy';media.src=src}
+  else{media.muted=true;media.playsInline=true;media.preload='metadata';media.src=x.media[0].url.split('#')[0]+'#t=0.1'}
+  box.append(media)
+ }
+ if(x.media.some(m=>m.type==='video'))box.append(el('span','playmark','▶'));
+ return box
+}
+let items=defaults.faq,limit=6,topic='全部';
+const search=$('.find input'),more=$('#moreFAQ');
+const mobile=matchMedia('(max-width:600px)');
+const sizing=new ResizeObserver(entries=>{
+ for(const {target} of entries){
+  target.style.gridRowEnd=mobile.matches?'span '+(Math.ceil(target.getBoundingClientRect().height)+14):''
+ }
+});
+function render(){
+ sizing.disconnect();
+ const topics=['全部',...new Set(items.map(x=>x.category))];
+ if(!topics.includes(topic))topic='全部';
+ $('#topics').replaceChildren(...topics.map(name=>{
+  const b=button(name,()=>{topic=name;limit=6;render()});
+  b.setAttribute('aria-pressed',name===topic);return b
+ }));
+ const words=search.value.trim().toLowerCase().split(/\s+/);
+ const hits=items.filter(x=>(topic==='全部'||topic===x.category)&&words.every(w=>[x.title,x.category,x.body].join(' ').toLowerCase().includes(w)));
+ $('#cards').replaceChildren(...hits.slice(0,limit).map(x=>{
+  const a=el('a','storycard');
+  a.href=x.url||'?question='+encodeURIComponent(x.id);
+  if(x.url){a.target='_blank';a.rel='noopener noreferrer'}
+  const caption=el('div','caption');
+  caption.append(el('small','',x.category+(x.url?'  ↗':'')),el('h3','',x.title));
+  a.append(visual(x),caption);return a
+ }));
+ all('.storycard').forEach(c=>sizing.observe(c));
+ more.hidden=hits.length<=limit;
+ $('#result').textContent=hits.length?'':'没有找到相关问题，试试其他关键词或分类。'
+}
+search.oninput=()=>{limit=6;render()};
+more.onclick=()=>{limit+=6;render()};
+function detail(root){
+ const x=items.find(v=>v.id===question);
+ root.replaceChildren(Object.assign(el('a','back','←  常见问题'),{href:'?view=home#faq'}));
+ if(!x){root.append(el('h1','','未找到该问题'));return}
+ document.title=x.title+' · firefly Wiki';
+ root.append(el('small','',x.category),el('h1','',x.title));
+ if(x.url)root.append(Object.assign(el('a','textlink','查看原文 ↗'),{href:x.url}));
+ for(const t of x.body.split('\n'))root.append(answerParagraph(t));
+ for(const m of x.media){
+  const media=el(m.type==='video'?'video':'img');
+  media.controls=true;media.playsInline=true;media.preload='metadata';media.src=m.url;
+  if(m.type==='image')media.alt=x.title;
+  if(m.type==='video'&&x.cover)media.poster=x.cover;
+  root.append(media)
+ }
+ const next=items[(items.indexOf(x)+1)%items.length];
+ if(next!==x)root.append(Object.assign(el('a','following','下一个问题　'+next.title+' →'),{href:next.url||'?question='+next.id}))
+}
+async function editor(root){
+ const names={faq:'常见问题',examples:'使用技巧',install:'安装方法'};
+ const key=Object.hasOwn(names,params.get('section'))?params.get('section'):'faq';
+ const data=await request(key);
+ let rows=data.items||structuredClone(defaults[key]),index=0,dirty=false;
+ document.title='内容管理 · firefly Wiki';
+ const nav=el('div','manage-nav'),list=el('div','manage-list'),form=el('form','manage-form'),grid=el('div','manage-grid');
+ const state=el('span','','版本 '+data.version);
+ state.role='status';
+ const save=button('发布修改',async()=>{
+  if(!form.reportValidity()||!confirm('发布「'+names[key]+'」的全部修改？'))return;
+  save.disabled=true;grid.inert=true;state.textContent='正在发布…';
+  try{
+   const saved=await request(key,{items:rows,version:data.version});
+   data.version=saved.version;dirty=false;state.textContent='已发布 · 版本 '+saved.version
+  }catch(e){state.textContent=e.message}
+  finally{grid.inert=false;save.disabled=false}
+ },'pill navy');
+ function change(){dirty=true;state.textContent='有未发布的修改'}
+ window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
+ for(const [id,name] of Object.entries(names))nav.append(Object.assign(el('a',id===key?'selected':'',name),{href:'?admin&section='+id}));
+ nav.append(state,save);
+ grid.append(list,form);
+ root.replaceChildren(Object.assign(el('a','back','←  firefly Wiki'),{href:'?view=home'}),el('h1','','内容管理'),nav,grid);
+ form.onsubmit=e=>e.preventDefault();
+ function show(){
+  const x=rows[index];
+  function menu(){
+   list.replaceChildren(...rows.map((v,i)=>button((v.department||v.category||'')+'  '+(v.title||'未命名'),()=>{index=i;show()},index===i?'selected':'')));
+   if(key!=='install')list.append(button('＋ 新增'+(key==='faq'?'问题':'案例'),()=>{
+    rows.push(key==='faq'?{id:crypto.randomUUID(),category:x.category,title:'',body:'',media:[]}:{department:x.department,question:'',title:'',summary:'',body:[]});
+    index=rows.length-1;change();show()
+   }))
+  }
+  menu();form.replaceChildren();
+  function field(name,label,multi=false,optional=false,obj=x){
+   const wrap=el('label','',label),input=el(multi?'textarea':'input');
+   const json=['columns','rows'].includes(name),lines=Array.isArray(obj[name])&&!json;
+   input.value=json?JSON.stringify(obj[name]):lines?obj[name].join('\n'):obj[name]||'';
+   input.required=!optional;
+   if(['url','cover','image'].includes(name)&&input.value!=='assets/ai-song-iteration.png'){input.type='url';input.pattern='https://.+'}
+   input.oninput=()=>{
+    change();input.setCustomValidity('');
+    try{obj[name]=json?JSON.parse(input.value):lines?input.value.split('\n').filter(t=>t.trim()):input.value}
+    catch{input.setCustomValidity('请检查表格数据格式')}
+    if(['category','title','department'].includes(name))menu()
+   };
+   wrap.append(input);form.append(wrap)
+  }
+  if(key==='examples'){field('department','部门');field('question','提问',true)}
+  if(key==='faq')field('category','分类');
+  field('title','标题');
+  if(key==='examples')field('summary','卡片摘要',true);
+  field('body',key==='install'?'说明':'正文 · 每段一行',true);
+  if(x.kind==='table'){field('columns','表头（JSON）',true);field('rows','表格行（JSON）',true)}
+  if(x.kind==='image'){field('image','配图地址');field('alt','图片说明')}
+  if(key==='install'){
+   if([1,2,3,5].includes(index))field('action','按钮文案');
+   if([1,5].includes(index))field('url','跳转链接');
+   return
+  }
+  if(key==='faq'){
+   field('url','跳转链接 · 留空打开站内详情',false,true);
+   field('cover','封面链接 · 默认取第一张图片或视频首帧',false,true);
+   x.media.forEach((m,i)=>{
+    field('url',(m.type==='video'?'视频':'图片')+' HTTPS 直链',false,false,m);
+    form.append(button('移除此素材',()=>{x.media.splice(i,1);change();show()}))
+   });
+   for(const type of ['image','video'])form.append(button(type==='video'?'＋ 视频':'＋ 图片',()=>{x.media.push({type,url:''});change();show()}))
+  }
+  const actions=el('div','manage-actions');
+  for(const delta of [-1,1])if(rows[index+delta])actions.append(button(delta===1?'下移':'上移',()=>{
+   rows.splice(index,1);index+=delta;rows.splice(index,0,x);change();show()
+  }));
+  if(rows.length>1)actions.append(button('删除',()=>{if(confirm('删除这条内容？发布后生效。')){rows.splice(index,1);index=Math.max(0,index-1);change();show()}}));
+  form.append(actions)
+ }
+ show()
+}
+if(admin||question){
+ document.body.classList.add('subpage');
+ const root=el('div',admin?'manager':'reading','正在加载…');
+ document.body.append(root);
+ if(admin)editor(root).catch(e=>{
+  root.textContent=e.message;
+  root.append(Object.assign(el('a','back','登录 FX'),{href:e.login||'https://fx.nioint.com/',rel:'noopener'}))
+ });
+ else if(location.hostname==='fx.nioint.com')request('faq').then(d=>{items=d.items||items}).catch(()=>{}).finally(()=>detail(root));
+ else detail(root)
+}else{
+ render();
+ if(location.hostname==='fx.nioint.com'){
+  for(const [key,apply] of Object.entries({faq:a=>{items=a;render()},examples:applyCases,install:applySteps})){
+   request(key).then(d=>{if(d.items)apply(d.items)}).catch(()=>console.warn('使用站点内置内容',key))
+  }
+ }
+}
+})();

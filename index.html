@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>firefly Wiki · 团队知识库</title>
 <link rel="icon" href="assets/firefly.png">
-<link rel="stylesheet" href="style.css?v=whiteHandoff1">
+<link rel="stylesheet" href="style.css?v=library1">
 <script defer src="cases.js?v=tips25"></script>
-<script defer src="app.js?v=d513e595381741b8"></script>
+<script defer src="app.js?v=e72d37a6c1f37322"></script>
+<script defer src="library.js?v=1"></script>
 <script defer src="assets/drive/points.js"></script>
 <script defer src="drive.js?v=turn3"></script>
 </head>
@@ -98,7 +99,7 @@
 <span></span></p><div class="answer"><b></b><p></p><button class="read-more" aria-haspopup="dialog">查看完整回答 ↗</button></div></div></template>
 <div class="tip-actions"><button data-copy="prompt" class="pill navy"><svg><use href="#copy"/></svg>复制提问</button><div class="case-controls"><button type="button" id="prevCase" aria-label="上一个示例" title="上一个示例"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><span id="caseCount"></span><button type="button" id="swap" aria-label="下一个示例" title="下一个示例"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div></div>
 </div>
-<a class="feedback" href="https://nio.feishu.cn/share/base/form/shrcnXSK33eY82cgSBvbUdG4Pnc" target="_blank" rel="noopener noreferrer" aria-label="我要反馈（在新标签页打开飞书表单）">我要反馈<svg aria-hidden="true"><use href="#out"/></svg></a>
+<a class="feedback" href="https://nio.feishu.cn/share/base/form/shrcnXSK33eY82cgSBvbUdG4Pnc" target="_blank" rel="noopener noreferrer" aria-label="我要分享（在新标签页打开飞书表单）">我要分享<svg aria-hidden="true"><use href="#out"/></svg></a>
 </section>
 <section class="wrap reveal" id="install">
 <span class="tag">安装方法</span>
@@ -114,13 +115,11 @@
 </section>
 <section class="wrap reveal" id="faq">
 <h2>常见问题</h2>
-<details><summary>有哪些使用方式？该怎么选？</summary><p>Firefly Wiki 提供网页、飞书机器人和 Agent 三种使用方式，均按本人权限访问同一套知识。</p><ul><li>网页端：打开知识中心即可提问，适合快速查询概念、核对原文。</li><li>飞书机器人：在会话中 @机器人提问，适合团队讨论时随手查证。</li><li>Agent：调用 $ks-firefly-wiki-reader 后提问，适合多轮核对、查看原图和表格、读取会议逐字稿，或将结果整理成 PPT、网页、图表和交互演示。</li></ul></details>
-<details><summary>知识中心可以检索哪些资料？</summary><p>知识中心覆盖 firefly 事业部维护的飞书 Wiki（空间 ID 200671，code firefly_wiki），包括产品 PRD、交互与视觉规范、Figma 资料、项目及版本规划、周会与评审纪要、决策记录、用户反馈和运营复盘等。</p><p>知识中心每天同步 Firefly 飞书知识库，通常在 24 小时内完成内容更新。人工整理的知识节点约每周更新一次。核对最新内容或现行条款时，请以本人有权访问的飞书原文为准。</p></details>
-<details><summary>怎样提问才能更准确地找到资料？</summary><p>调用 $ks-firefly-wiki-reader 后，直接描述问题即可。补充模块名、版本号、时间范围或文档标题，有助于缩小检索范围。</p><ul><li>对比最近两次项目周会，哪些里程碑有调整？请附会议纪要。</li><li>BL230 AI 推歌目前是什么状态？能作为已上线能力引用吗？</li><li>用户反馈中哪些已有研发票？请按处理状态分类。</li></ul><p>知道文档标题或知识 ID 时，可以直接提供。需要核对图片、表格或会议讨论，也可以在问题中说明。</p></details>
-<details><summary>如何核实回答并找到原文？</summary><p>回答基于 firefly Wiki 中可核验的资料，并尽可能附上原文链接、文档版本和适用范围。点击来源链接即可核对。</p><p>回答会区分已发布、规划、开发中（WIP）、评审方案和待确认等状态。PRD、设计稿和会议讨论不能单独证明功能已上线。来源存在差异时，回答会说明差异及所依据的材料。</p></details>
-<details><summary>为什么打不开知识中心，或搜不到资料？</summary><p>建议依次检查网络、权限和同步情况。</p><ol><li>公司网络：连接 NIO 内网或通过飞连 VPN 接入，使用统一 PAC 代理。</li><li>本人权限：使用本人账号完成 KS SSO，并确认已获得空间只读权限。飞书集成节点同步原文权限，人工整理节点按部门授权管理。搜索到线索后，仍需具备原文访问权限。</li><li>同步与检索：刚更新的资料可能尚未同步。可尝试更换关键词、输入准确标题，或直接核对飞书原文。</li></ol><p>网络故障、权限不足或检索无结果时，系统不会反复触发登录。请按对应原因处理。</p></details>
-<details><summary>Agent 读不到飞书图片、表格或会议记录怎么办？</summary><p>读取这些内容需要有效的本人飞书会话。可通过 Setup 或按提示扫码恢复登录和导出会话，通常无需重装 Skill。会话有效时无需重复扫码。</p><p>多维表格和电子表格转换为 Markdown 后，格式、公式或图片可能有所变化。重要数据请与原表核对，画板等内容可在飞书中查看。若未授权飞书，仍可在已有权限范围内检索知识中心。</p></details>
-<details><summary>网页端和本地 Agent 有什么区别？</summary><p>网页端适合快速查资料、核对原文。需要结合图片、表格和会议逐字稿开展多轮核对，或继续制作 PPT、网页、数据图表和交互演示时，可以在本地 Agent 中调用 $ks-firefly-wiki-reader。</p><p>网页端、飞书机器人和 Agent 使用同一套知识与权限体系，可按任务选择入口。</p></details>
+<div class="library-tools"><div id="topics" role="group" aria-label="问题分类"></div>
+<label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" placeholder="输入关键词搜索" aria-label="搜索常见问题"></label></div>
+<div id="cards"></div><div id="result" role="status"></div>
+<button class="pill grey" id="moreFAQ">查看更多</button>
+<a class="feedback" href="https://nio.feishu.cn/share/base/form/shrcnXSK33eY82cgSBvbUdG4Pnc" target="_blank" rel="noopener noreferrer">我要反馈<svg aria-hidden="true"><use href="#out"/></svg></a>
 </section>
 </main>
 <footer class="site-footer">
