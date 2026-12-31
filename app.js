@@ -153,8 +153,8 @@ function openAnima(){
 }
 if(location.hash==='#anima')openAnima();else select(0);
 window.addEventListener('hashchange',()=>{if(location.hash==='#anima')openAnima()});
-const skillBase='https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-skills/revision/20261231074842-016cc188/';
-const setupHash='14b54fa2d1d6fe2b113d64c0c79dbdebc1f03b480e20305b44f164746b4d2d5f';
+const skillBase='https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-skills/revision/20261231112025-8c77b2b6/';
+const setupHash='25394f60f2114bab9cd6e537173121c64784e375c38fe132303bc764e18a68d5';
 const readerHash='a2bb42979db887658c44de71f6e2250efbd67077c32865426562944f957eb0c3';
 const messages={
  link:auto,
@@ -393,8 +393,49 @@ function installPointerLight(){
   place();
   frameId=Math.max(Math.abs(goalX-x),Math.abs(goalY-y))>.001?requestAnimationFrame(follow):0;
  }
+ const button=document.getElementById('wikiAsk'),panel=document.getElementById('wikiChat');
+ const beacon=button.querySelector('.beacon');
+ const isChatOpen=()=>panel.showPopover && panel.matches(':popover-open');
+ let docked=false,flight;
+ function release(){
+  docked=false;
+  flight?.cancel();
+  button.classList.remove('lit');
+  light.classList.remove('absorbed');
+ }
+ button.addEventListener('pointerenter',e=>{
+  if(e.pointerType!=='mouse'||isChatOpen())return;
+  if(!desktop.matches||matchMedia('(prefers-reduced-motion:reduce)').matches){
+   button.classList.add('lit');return;
+  }
+  docked=true;
+  cancelAnimationFrame(frameId);frameId=0;
+  const r=beacon.getBoundingClientRect();
+  const startX=x??e.clientX+30,startY=y??e.clientY+30;
+  x=r.x+r.width/2-10;y=r.y+r.height/2-10;
+  place();
+  light.classList.add('visible','absorbed');
+  const pose=(a,b,k)=>'translate3d('+a+'px,'+b+'px,0) scale('+k+')';
+  flight=light.animate([
+   {transform:pose(startX,startY,1),opacity:1},
+   {transform:pose((startX+x)*.5,(startY+y)*.5-9,.78),opacity:1,offset:.46},
+   {transform:pose(x,y,.42),opacity:1,offset:.87},
+   {transform:pose(x,y,.38),opacity:0}
+  ],{duration:340,easing:'cubic-bezier(.3,0,.24,1)'});
+  flight.onfinish=()=>{if(docked)button.classList.add('lit')};
+ });
+ button.addEventListener('pointerleave',release);
+ panel.addEventListener('beforetoggle',e=>{
+  release();
+  light.classList.toggle('in-chat',e.newState==='open');
+  if(e.newState==='open'){
+   cancelAnimationFrame(frameId);frameId=0;
+   light.classList.remove('visible','over-link');x=undefined;
+  }
+ });
+ desktop.addEventListener('change',release);
  document.addEventListener('mousemove',event=>{
-  if(!desktop.matches)return;
+  if(!desktop.matches||docked||isChatOpen())return;
   goalX=event.clientX+30;
   goalY=event.clientY+30;
   if(x===undefined){
@@ -889,3 +930,19 @@ const entrances=new IntersectionObserver(entries=>{
  }
 },{rootMargin:'0px'});
 all('#about .wrap > :is(.tag,h2,.cloud-flow,.principle),#about .story > *,#examples > .demo,#install > :is(.tag,h2,p),.steps article,#manual,#faq > *').forEach(el=>entrances.observe(el));
+
+/* Load KS on first open and retain the conversation when collapsed. */
+;(() => {
+  const panel = document.getElementById('wikiChat');
+  const trigger = document.getElementById('wikiAsk');
+  if (!panel || !trigger) return;
+  const link = panel.querySelector('a');
+  if (!panel.showPopover) {
+    trigger.addEventListener('click', () => link.click());
+    return;
+  }
+  panel.addEventListener('beforetoggle', event => {
+    const frame = panel.querySelector('iframe');
+    if (event.newState === 'open' && !frame.hasAttribute('src')) frame.src = link.href;
+  });
+})();

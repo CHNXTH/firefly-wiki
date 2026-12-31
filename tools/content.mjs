@@ -17,6 +17,39 @@ function valid(section,a){
 export default {async fetch(req,ctx){
  const [,route,key]=new URL(req.url).pathname.split('/');
  const send=(data,status=200)=>Response.json(data,{status});
+ const user=ctx.user?.username,owner='travis.xie',superuser=user===owner;
+ const account=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/.test(x);
+ if(route==='access'||route==='admin'){
+  if(!account(user))return send({},403);
+  const acl=kv.get('team.acl')||{version:0,members:[],pending:[]};
+  const member=acl.members.includes(user);
+  const session=()=>({version:acl.version,user,role:superuser?'owner':member?'publisher':'visitor',requested:acl.pending.includes(user),...(superuser?{members:acl.members,pending:acl.pending}:{})});
+  if(route==='access'){
+   if(req.method==='GET')return send(session());
+   if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return send({},405);
+   let body;try{body=await req.json()}catch{return send({},422)}
+   if(key==='apply'){
+    if(superuser||member||acl.pending.includes(user))return send(session());
+    if(acl.pending.length>=100)return send({error:'申请列表已满，请联系管理员'},409);
+    acl.pending.push(user)
+   }else{
+    if(!superuser)return send({},403);
+    const target=body?.username;
+    if(!account(target)||target===owner||!['grant','remove','reject'].includes(key))return send({},422);
+    if(body.version!==acl.version)return send({error:'名单已更新，请刷新后重试'},409);
+    if(key==='grant'&&!acl.members.includes(target)){
+     if(acl.members.length>=100)return send({error:'成员已达上限'},409);
+     acl.members.push(target)
+    }
+    if(key==='remove')acl.members=acl.members.filter(x=>x!==target);
+    acl.pending=acl.pending.filter(x=>x!==target)
+   }
+   acl.version++;
+   kv.set('team.acl',acl);
+   return send(session())
+  }
+  if(!superuser&&!(member&&['examples','install'].includes(key)))return send({error:'暂无管理权限'},403)
+ }
  // FX serializes calls to the same function, so increments are serialized.
  if(route==='views'){
   const idOK=id=>typeof id==='string'&&/^[a-z0-9-]{1,80}$/.test(id);
@@ -57,9 +90,7 @@ export default {async fetch(req,ctx){
   }
   return send({},405)
  }
- if(route==='admin'){
-  if(ctx.user?.username!=='travis.xie')return send({error:'仅管理员可访问'},403);
- }else if(route!=='read'||req.method!=='GET')return send({},403);
+ if(route!=='admin'&&(route!=='read'||req.method!=='GET'))return send({},403);
  if(!['faq','install','examples'].includes(key))return send({},404);
  const current=kv.get(key)||{version:0,items:null};
  if(req.method==='GET')return send(current);

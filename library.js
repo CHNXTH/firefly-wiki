@@ -75,6 +75,7 @@ async function request(key,payload){
   credentials:'include',headers:{'x-fx-fn':'2',...(payload?{'Content-Type':'application/json'}:{})},
   method:payload?'POST':'GET',body:payload?JSON.stringify(payload):undefined,signal:AbortSignal.timeout(12000)
  });
+ if(admin&&[401,403].includes(res.status))throw Object.assign(Error('登录状态或权限已变更，请刷新页面'),{status:res.status});
  const data=await res.json();
  if(res.status===401&&data.extra?.loginPath){
   const login=new URL(data.extra.loginPath,endpoint);
@@ -240,17 +241,137 @@ function detail(root){
  const next=items[(items.indexOf(x)+1)%items.length];
  if(next!==x)root.append(Object.assign(el('a','following','下一个问题　'+next.title+' →'),{href:next.url||'?question='+next.id}))
 }
-async function editor(root){
+const scopeText='可编辑并直接发布应用案例和安装方法';
+async function changeAccess(action,username,version){
+ const res=await fetch(endpoint+'access/'+action,{method:'POST',credentials:'include',headers:{'x-fx-fn':'2','Content-Type':'application/json'},body:JSON.stringify({username,version}),signal:AbortSignal.timeout(12000)});
+ const data=await res.json();
+ if(!res.ok)throw Error(res.status===401?'登录已过期，请刷新页面重新登录':data.error||'操作失败，请刷新后重试');
+ return data
+}
+function team(root,nav,session){
+ const panel=el('section','team-panel'),list=el('div'),status=el('p','','');
+ status.role='status';
+ const input=Object.assign(el('input'),{placeholder:'搜索成员或申请人，或输入完整 FX 账号',autocomplete:'off',maxLength:64});
+ input.setAttribute('aria-label','公司账号');
+ const form=el('form','team-row'),add=button('添加成员',()=>form.requestSubmit(),'pill navy');
+ form.append(input,add);
+ const reload=button('刷新名单',()=>location.reload(),'pill grey');
+ const copy=button('复制申请链接',async()=>{
+  const link=new URL('?admin',location.href).href;
+  try{await navigator.clipboard.writeText(link);status.textContent='已复制。请发给同事，登录后即可申请。'}catch{prompt('复制后台申请链接',link)}
+ },'pill grey');
+ const actions=el('div','team-row');actions.append(copy,reload);
+ panel.append(el('h3','','发布成员'),el('p','',scopeText+'。常见问题、公告和授权仅限超级管理员。'),actions,form,status,list);
+ root.append(panel);
+ function confirmAction(action,user){
+  const dialog=el('dialog'),label={grant:'确认授权',reject:'拒绝申请',remove:'撤销权限'}[action];
+  const note=action==='grant'?(session.pending.includes(user)?'该账号已通过公司 SSO 提交申请。':'手动输入的账号未经通讯录核验，请确认拼写。')+'授权后'+scopeText+'。':action==='remove'?'撤销后，该成员将无法继续发布。已发布内容会保留。':'该同事仍可重新提交申请。';
+  const row=el('div','team-row'),cancel=button('取消',()=>dialog.close(),'pill grey');
+  const ok=button(label,async()=>{
+   dialog.close();panel.inert=true;status.textContent='正在更新…';
+   try{
+    Object.assign(session,await changeAccess(action,user,session.version));
+    input.value='';draw();status.textContent=({grant:'已授权 ',reject:'已拒绝申请 · ',remove:'已撤销权限 · '})[action]+user
+   }catch(e){status.textContent=e.name==='Error'?e.message:'未确认操作结果，请刷新名单核对'}
+   finally{panel.inert=false}
+  },'pill navy');
+  row.append(cancel,ok);dialog.append(el('h3','',label+' · '+user),el('p','',note),row);
+  dialog.onclose=()=>dialog.remove();panel.append(dialog);dialog.showModal()
+ }
+ function draw(){
+  nav.querySelector('.selected').textContent='成员管理'+(session.pending.length?' ('+session.pending.length+')':'');
+  list.replaceChildren();
+  const q=input.value.trim().toLowerCase();
+  for(const [title,arr] of [['待审批',session.pending],['已授权',[session.user,...session.members]]]){
+   const found=arr.filter(u=>u.toLowerCase().includes(q));
+   list.append(el('h3','',title+' · '+found.length));
+   if(!found.length)list.append(el('p','',q?'没有匹配的账号':'暂无申请'));
+   for(const u of found){
+    const row=el('div','team-row team-person');row.append(el('strong','',u));
+    if(u===session.user)row.append(el('span','','超级管理员 · 本人'));
+    else if(title==='待审批')row.append(button('拒绝',()=>confirmAction('reject',u),'pill grey'),button('授权',()=>confirmAction('grant',u),'pill navy'));
+    else row.append(button('撤销权限',()=>confirmAction('remove',u),'pill grey'));
+    list.append(row)
+   }
+  }
+ }
+ input.oninput=()=>{status.textContent='';draw()};
+ form.onsubmit=e=>{
+  e.preventDefault();const u=input.value.trim();
+  if(!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/.test(u))status.textContent='请输入完整 FX 账号，不含邮箱后缀';
+  else if([session.user,...session.members].includes(u))status.textContent='该账号已有权限';
+  else confirmAction('grant',u)
+ };
+ draw()
+}
+function startTabs(root,session,reauth){
+ const events=new AbortController();
+ let active='',generation=0,leave=()=>true,previous=location.href;
+ const readKey=()=>new URLSearchParams(location.search).get('section');
+ function open(key,mode){
+  if(mode!=='retry'&&key===active)return;
+  if(!leave()||root.querySelector('.team-panel[inert]')){
+   if(mode==='history')history.pushState(null,'',previous);
+   return
+  }
+  if(mode==='click')history.pushState(null,'','?admin&section='+key);
+  previous=location.href;
+  const id=++generation;
+  window.onbeforeunload=null;
+  leave=()=>true;
+  const route={key,current:()=>id===generation,guard:fn=>{leave=fn},select:k=>{active=k}};
+  editor(root,session,route).catch(e=>{
+   if(!route.current())return;
+   if(e.login||e.status===401||e.status===403){
+    events.abort();reauth();return
+   }
+   const retry=button('重新加载',()=>open(key,'retry'),'pill navy');
+   root.querySelector('.tab-loading')?.replaceChildren(el('p','','栏目加载失败，请检查网络后重试。'),retry)
+  })
+ }
+ root.addEventListener('click',e=>{
+  const link=e.target.closest('.manage-nav a');
+  if(!link||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();
+  open(new URL(link.href).searchParams.get('section'),'click')
+ },{signal:events.signal});
+ window.addEventListener('popstate',()=>open(readKey(),'history'),{signal:events.signal});
+ open(readKey(),'initial')
+}
+async function editor(root,session,route){
  const names={faq:'常见问题',examples:'应用案例',install:'安装方法',notices:'更新公告'};
- const key=Object.hasOwn(names,params.get('section'))?params.get('section'):'faq';
+ if(session?.role==='publisher'){delete names.faq;delete names.notices}
+ if(session?.role==='owner')names.members='成员管理'+(session.pending.length?' ('+session.pending.length+')':'');
+ const key=Object.hasOwn(names,route.key)?route.key:Object.keys(names)[0];
+ route.select(key);
+ const nav=root.querySelector('.manage-nav')||el('div','manage-nav');
+ for(const control of nav.querySelectorAll(':scope > :not(a)'))control.remove();
+ for(const [id,name] of Object.entries(names)){
+  let link=nav.querySelector('a[data-section="'+id+'"]');
+  if(!link){
+   link=Object.assign(el('a'),{href:'?admin&section='+id});
+   link.dataset.section=id;nav.append(link)
+  }
+  link.textContent=name;
+  link.classList.toggle('selected',id===key);
+  if(id===key)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')
+ }
+ if(!nav.isConnected)root.replaceChildren(Object.assign(el('a','back','←  firefly Wiki'),{href:'?view=home'}),el('h1'),nav);
+ while(nav.nextSibling)nav.nextSibling.remove();
+ root.querySelector('h1').textContent=key==='members'?'成员管理':trial?'内容管理 · 本地试用':'内容管理';
+ if(key==='members'){document.title='成员管理 · firefly Wiki';return team(root,nav,session)}
+ const loading=el('div','tab-loading','正在加载'+names[key]+'…');
+ loading.role='status';
+ root.append(loading);
  const data=await request(key);
+ if(!route.current())return;
  if(key==='faq'&&!trial){
-  try{await viewRequest('/catalog',{ids:data.items.map(x=>x.id)})}catch{console.warn('浏览量目录同步失败')}
+  viewRequest('/catalog',{ids:data.items.map(x=>x.id)}).catch(()=>console.warn('浏览量目录同步失败'))
  }
  let rows=data.items||structuredClone(defaults[key]),index=0,dirty=false;
  let categoryNames=key==='faq'?faqCloud.categoriesFor({...data,items:rows}):[];
  document.title='内容管理 · firefly Wiki';
- const nav=el('div','manage-nav'),list=el('div','manage-list'),form=el('form','manage-form'),grid=el('div','manage-grid');
+ const list=el('div','manage-list'),form=el('form','manage-form'),grid=el('div','manage-grid');
  const state=el('span','','版本 '+data.version);
  state.role='status';
  const save=button(trial?'保存草稿':'发布修改',async()=>{
@@ -272,9 +393,29 @@ async function editor(root){
   finally{grid.inert=false;categoryPanel.inert=false;save.disabled=false}
  },'pill navy');
  function change(){dirty=true;state.textContent=trial?'草稿未保存':'有未发布的修改'}
+ route.guard(()=>!save.disabled&&(!dirty||confirm('有未发布的修改，确定放弃并切换栏目吗？')));
  window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
- for(const [id,name] of Object.entries(names))nav.append(Object.assign(el('a',id===key?'selected':'',name),{href:'?admin&section='+id}));
  nav.append(state,save);
+ let filter='全部';
+ const filters=el('div','admin-filters');
+ filters.setAttribute('role','group');filters.setAttribute('aria-label','按分类筛选问题');
+ function drawFilters(){
+  if(!categoryNames.includes(filter))filter='全部';
+  filters.replaceChildren(...['全部',...categoryNames].map(name=>{
+   const count=name==='全部'?rows.length:rows.filter(v=>v.category===name).length;
+   const b=button(name,()=>{
+    if(filter===name)return;
+    filter=name;list.scrollTop=0;show();
+    filters.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+   });
+   b.append(el('span','',String(count)));
+   b.setAttribute('aria-pressed',String(name===filter));return b
+  }))
+ }
+ function addQuestion(){
+  rows.push({id:crypto.randomUUID(),category:filter==='全部'?rows[index]?.category||categoryNames[0]:filter,title:'',body:'',media:[]});
+  index=rows.length-1;change();show();list.querySelector('.selected')?.scrollIntoView({block:'nearest'})
+ }
  const categoryPanel=el('details','category-manager');
  if(key==='faq'){
   categoryPanel.append(el('summary','','分类管理'),el('p','category-help','调整分类后点击「发布修改」，前台筛选将按此顺序显示。'));
@@ -285,13 +426,14 @@ async function editor(root){
   function drawCategories(){
    categoryList.replaceChildren(...categoryNames.map((name,i)=>{
     const line=el('div','category-row'),label=el('span','category-name',name+' · '+rows.filter(x=>x.category===name).length+' 个问题');
+    label.dataset.category=name;
     const edit=button('修改',()=>{
      const input=Object.assign(el('input'),{value:name,maxLength:24});
      input.setAttribute('aria-label','修改分类名称');
      const finish=()=>{
       const next=input.value.trim();
       if(!valid(next,name)){message.textContent='请输入不重复的分类名称，且不能使用「全部」。';return}
-      if(next!==name){categoryNames[i]=next;rows.forEach(x=>{if(x.category===name)x.category=next});change()}
+      if(next!==name){if(filter===name)filter=next;categoryNames[i]=next;rows.forEach(x=>{if(x.category===name)x.category=next});change()}
       message.textContent='';drawCategories();show()
      };
      line.replaceChildren(input,button('保存名称',finish),button('取消',drawCategories));
@@ -301,7 +443,7 @@ async function editor(root){
     const move=delta=>{
      const j=i+delta;if(j<0||j>=categoryNames.length)return;
      [categoryNames[i],categoryNames[j]]=[categoryNames[j],categoryNames[i]];
-     change();drawCategories()
+     change();drawCategories();show()
     };
     const up=button('上移',()=>move(-1)),down=button('下移',()=>move(1));
     up.disabled=i===0;down.disabled=i===categoryNames.length-1;
@@ -330,25 +472,44 @@ async function editor(root){
   addRow.append(newName,button('新增分类',add));categoryPanel.append(categoryList,addRow,message);drawCategories()
  }
  grid.append(list,form);
- root.replaceChildren(Object.assign(el('a','back','←  firefly Wiki'),{href:'?view=home'}),el('h1','',trial?'内容管理 · 本地试用':'内容管理'),nav,...(key==='faq'?[categoryPanel]:[]),grid);
+ loading.replaceWith(...(key==='faq'?[categoryPanel,filters]:[]),grid);
  form.onsubmit=e=>e.preventDefault();
  function show(){
+  if(key==='faq'){
+   drawFilters();
+   categoryPanel.querySelectorAll('[data-category]').forEach(label=>{
+    const name=label.dataset.category;
+    label.textContent=name+' · '+rows.filter(v=>v.category===name).length+' 个问题'
+   })
+  }
+  const slots=rows.map((_,i)=>i).filter(i=>filter==='全部'||rows[i].category===filter);
+  if(!slots.includes(index))index=slots[0]??-1;
+  if(key==='faq'&&index<0){
+   list.replaceChildren(button('＋ 新增问题',addQuestion));
+   form.replaceChildren(el('p','','该分类暂无问题，点击「新增问题」即可添加。'));return
+  }
   const x=rows[index];
-  if(!x){list.replaceChildren(button('＋ 新增公告',()=>{rows.push({id:crypto.randomUUID(),title:'',body:'',media:[],date:new Date().toISOString()});change();show()}));form.replaceChildren();return}
+  function reorder(from,to){
+   if(from===to||to<0||to>=slots.length)return;
+   const ordered=slots.map(i=>rows[i]);
+   ordered.splice(to,0,ordered.splice(from,1)[0]);
+   slots.forEach((i,j)=>rows[i]=ordered[j]);
+   index=rows.indexOf(x);change();show()
+  }
+  if(!x){list.replaceChildren(button('＋ 新增公告',()=>{index=0;rows.push({id:crypto.randomUUID(),title:'',body:'',media:[],date:new Date().toISOString()});change();show()}));form.replaceChildren();return}
   function menu(){
-   list.replaceChildren(...rows.map((v,i)=>{
+   list.replaceChildren(...slots.map((i,position)=>{
+    const v=rows[i];
     const select=button((v.department||v.category||'')+'  '+(v.title||'未命名'),()=>{index=i;show()},index===i?'selected':'');
     if(!['faq','notices'].includes(key))return select;
     const line=el('div','sort-row'),handle=button('⠿',()=>{},'grip');
     handle.title='拖动排序，或按 ↑ ↓ 移动';
     handle.setAttribute('aria-label','调整顺序 '+v.title);
     const move=to=>{
-     if(to===i||to<0||to>=rows.length)return;
-     rows.splice(i,1);rows.splice(to,0,v);index=rows.indexOf(x);
-     change();menu();list.children[to].querySelector('.grip').focus()
+     reorder(position,to);list.children[to]?.querySelector('.grip')?.focus()
     };
     handle.onkeydown=e=>{
-     if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();move(i+(e.key==='ArrowUp'?-1:1))}
+     if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();move(position+(e.key==='ArrowUp'?-1:1))}
     };
     handle.onpointerdown=e=>{
      if(e.button!==0)return;
@@ -371,7 +532,8 @@ async function editor(root){
     line.append(handle,select);return line
    }));
    if(key!=='install')list.append(button('＋ 新增'+(key==='faq'?'问题':key==='notices'?'公告':'案例'),()=>{
-    rows.push(key==='notices'?{id:crypto.randomUUID(),title:'',body:'',media:[],date:new Date().toISOString()}:key==='faq'?{id:crypto.randomUUID(),category:x.category,title:'',body:'',media:[]}:{department:x.department,question:'',title:'',summary:'',body:[]});
+    if(key==='faq')return addQuestion();
+    rows.push(key==='notices'?{id:crypto.randomUUID(),title:'',body:'',media:[],date:new Date().toISOString()} :{department:x.department,question:'',title:'',summary:'',body:[]});
     index=rows.length-1;change();show()
    }))
   }
@@ -396,7 +558,7 @@ async function editor(root){
    group.append(el('legend','','分类'));
    for(const name of categoryNames){
     const label=el('label'),radio=Object.assign(el('input'),{type:'radio',name:'category',value:name,checked:name===x.category});
-    radio.onchange=()=>{x.category=name;change();menu()};
+    radio.onchange=()=>{x.category=name;if(filter!=='全部')filter=name;change();show()};
     label.append(radio,name);group.append(label)
    }
    form.append(group)
@@ -416,9 +578,8 @@ async function editor(root){
    field('url','跳转链接 · 留空打开站内详情',false,true);
   }
   const actions=el('div','manage-actions');
-  for(const delta of [-1,1])if(rows[index+delta])actions.append(button(delta===1?'下移':'上移',()=>{
-   rows.splice(index,1);index+=delta;rows.splice(index,0,x);change();show()
-  }));
+  const position=slots.indexOf(index);
+  for(const delta of [-1,1])if(slots[position+delta]!==undefined)actions.append(button(delta===1?'下移':'上移',()=>reorder(position,position+delta)));
   if(rows.length>1||key==='notices')actions.append(button('删除',()=>{if(confirm(trial?'从本地草稿中删除这条内容？':'删除这条内容？发布后生效。')){rows.splice(index,1);index=Math.max(0,index-1);change();show()}}));
   form.append(actions)
  }
@@ -428,10 +589,55 @@ if(admin||question){
  document.body.classList.add('subpage');
  const root=el('div',admin?'manager':'reading','正在加载…');
  document.body.append(root);
- if(admin)editor(root).catch(e=>{
-  root.textContent=e.message;
-  root.append(Object.assign(el('a','back','登录 FX'),{href:e.login||'https://fx.nioint.com/',rel:'noopener'}))
- });
+ if(admin){
+  document.title='管理后台 · firefly Wiki';
+  const gate=(title,description)=>{
+   const panel=el('section','fy-login');
+   const brand=el('div','fy-login-brand');
+   brand.append(Object.assign(el('img'),{src:'assets/firefly.png',alt:''}),el('span','','firefly Wiki'));
+   panel.append(brand,el('h1','',title),el('p','',description));
+   root.replaceChildren(panel);
+   return panel
+  };
+  async function enter(){
+   gate('管理后台','正在验证公司账号…');
+   try{
+    if(!trial){
+     const res=await fetch(endpoint+'access',{credentials:'include',cache:'no-store',headers:{'x-fx-fn':'2'},signal:AbortSignal.timeout(12000)});
+     const data=await res.json();
+     if(res.status===401&&data.extra?.loginPath){
+      const url=new URL(data.extra.loginPath,endpoint);
+      if(url.origin!==new URL(endpoint).origin||url.pathname!=='/api/account/login'||url.username||url.password)throw Error();
+      const back=new URL('?admin',location.href);
+      const section=new URLSearchParams(location.search).get('section');
+      if(['faq','examples','install','notices','members'].includes(section))back.searchParams.set('section',section);
+      url.searchParams.set('redirect_to',back.href);
+      const panel=gate('管理后台','使用公司账号登录，完成后将自动返回此页。');
+      panel.append(Object.assign(el('a','pill navy','使用 NIO SSO 登录'),{href:url.href}));
+      return
+     }
+     if(!res.ok||!Number.isInteger(data.version))throw Error();
+     if(data.role==='visitor'){
+      const panel=gate(data.requested?'等待审批':'申请管理权限',data.user+' · '+(data.requested?'已提交申请，审批通过后即可进入。':'授权后'+scopeText+'。'));
+      if(data.requested)panel.append(button('检查审批结果',enter,'pill navy'));
+      else panel.append(button('提交申请',async e=>{
+       e.currentTarget.disabled=true;
+       try{await changeAccess('apply');await enter()}catch{gate('暂时无法确认申请结果','请重新检查登录和申请状态。').append(button('重新检查',enter,'pill navy'))}
+      },'pill navy'));
+      panel.append(Object.assign(el('a','team-home','返回官网'),{href:'?view=home'}));
+      return
+     }
+     if(!['owner','publisher'].includes(data.role))throw Error();
+     return startTabs(root,data,enter)
+    }
+    startTabs(root,null,enter)
+   }catch{
+    gate('暂时无法打开后台','请检查内网连接和公司登录状态。').append(button('重新尝试',enter,'pill navy'))
+   }
+  }
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+  enter()
+ }
  else if(trial||location.hostname==='fx.nioint.com')request('faq').then(d=>{items=d.items||items;faqRevision=(d.revision||'').slice(0,14)}).catch(()=>{}).finally(()=>detail(root));
  else detail(root)
 }else{

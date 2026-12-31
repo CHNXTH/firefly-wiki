@@ -1,10 +1,315 @@
 [
- {"user":"visitor","path":"/admin/faq","expect":{"status":403}},
- {"user":"visitor","method":"POST","path":"/admin/faq","body":{"username":"travis.xie"},"expect":{"status":403}},
- {"user":"visitor","method":"POST","path":"/read/faq","expect":{"status":403}},
- {"user":"travis.xie","path":"/admin/faq","expect":{"status":200}},
- {"user":"travis.xie","method":"POST","path":"/admin/faq","headers":{"content-type":"application/json"},"body":{"version":0,"items":[{"id":"test","category":"测试","title":"标题","body":"正文","media":[],"url":"javascript:alert(1)"}]},"expect":{"status":422}},
- {"user":"travis.xie","method":"POST","path":"/admin/faq","headers":{"content-type":"application/json"},"body":{"version":0,"items":[{"id":"test","category":"测试","title":"标题","body":"正文","media":[]}]},"expect":{"status":200}},
- {"user":"visitor","path":"/read/faq","expect":{"status":200,"json":{"version":1}}},
- {"user":"travis.xie","method":"POST","path":"/admin/faq","headers":{"content-type":"application/json"},"body":{"version":0,"items":[{"id":"test","category":"测试","title":"标题","body":"正文","media":[]}]},"expect":{"status":409}}
+ {
+  "user": "visitor",
+  "path": "/admin/faq",
+  "expect": {
+   "status": 403
+  }
+ },
+ {
+  "user": "visitor",
+  "method": "POST",
+  "path": "/admin/faq",
+  "body": {
+   "username": "travis.xie"
+  },
+  "expect": {
+   "status": 403
+  }
+ },
+ {
+  "user": "visitor",
+  "method": "POST",
+  "path": "/read/faq",
+  "expect": {
+   "status": 403
+  }
+ },
+ {
+  "user": "travis.xie",
+  "path": "/admin/faq",
+  "expect": {
+   "status": 200
+  }
+ },
+ {
+  "user": "travis.xie",
+  "method": "POST",
+  "path": "/admin/faq",
+  "headers": {
+   "content-type": "application/json"
+  },
+  "body": {
+   "version": 0,
+   "items": [
+    {
+     "id": "test",
+     "category": "测试",
+     "title": "标题",
+     "body": "正文",
+     "media": [],
+     "url": "javascript:alert(1)"
+    }
+   ]
+  },
+  "expect": {
+   "status": 422
+  }
+ },
+ {
+  "user": "travis.xie",
+  "method": "POST",
+  "path": "/admin/faq",
+  "headers": {
+   "content-type": "application/json"
+  },
+  "body": {
+   "version": 0,
+   "items": [
+    {
+     "id": "test",
+     "category": "测试",
+     "title": "标题",
+     "body": "正文",
+     "media": []
+    }
+   ]
+  },
+  "expect": {
+   "status": 200
+  }
+ },
+ {
+  "user": "visitor",
+  "path": "/read/faq",
+  "expect": {
+   "status": 200,
+   "json": {
+    "version": 1
+   }
+  }
+ },
+ {
+  "user": "travis.xie",
+  "method": "POST",
+  "path": "/admin/faq",
+  "headers": {
+   "content-type": "application/json"
+  },
+  "body": {
+   "version": 0,
+   "items": [
+    {
+     "id": "test",
+     "category": "测试",
+     "title": "标题",
+     "body": "正文",
+     "media": []
+    }
+   ]
+  },
+  "expect": {
+   "status": 409
+  }
+ },
+ {
+  "user": "colleague",
+  "path": "/access",
+  "expect": {
+   "status": 200,
+   "json": {
+    "role": "visitor"
+   }
+  }
+ },
+ {
+  "user": "colleague",
+  "path": "/access/apply",
+  "expect": {
+   "status": 200,
+   "json": {
+    "requested": true
+   }
+  },
+  "method": "POST",
+  "headers": {
+   "content-type": "application/json"
+  },
+  "body": {
+   "username": "travis.xie"
+  }
+ },
+ {
+  "user": "colleague",
+  "path": "/access/grant",
+  "expect": {
+   "status": 403
+  },
+  "method": "POST",
+  "headers": {
+   "content-type": "application/json"
+  },
+  "body": {
+   "username": "colleague",
+   "version": 1
+  }
+ },
+ {
+  "user": "travis.xie",
+  "path": "/access",
+  "expect": {
+   "status": 200,
+   "json": {
+    "pending": [
+     "colleague"
+    ]
+   }
+  }
+ },
+ {
+  "user": "travis.xie",
+  "path": "/access/grant",
+  "expect": {
+   "status": 200
+  },
+  "method": "POST",
+  "headers": {
+   "content-type": "application/json"
+  },
+  "body": {
+   "username": "colleague",
+   "version": 1
+  }
+ },
+ {
+  "user": "travis.xie",
+  "path": "/access/remove",
+  "expect": {
+   "status": 409
+  },
+  "method": "POST",
+  "headers": {
+   "content-type": "application/json"
+  },
+  "body": {
+   "username": "colleague",
+   "version": 1
+  }
+ },
+ {
+  "user": "colleague",
+  "path": "/access",
+  "expect": {
+   "status": 200,
+   "json": {
+    "role": "publisher"
+   }
+  }
+ },
+ {
+  "user": "colleague",
+  "path": "/admin/examples",
+  "expect": {
+   "status": 200
+  },
+  "method": "POST",
+  "headers": {
+   "content-type": "application/json"
+  },
+  "body": {
+   "version": 0,
+   "items": [
+    {
+     "title": "A",
+     "question": "B",
+     "department": "D",
+     "summary": "S",
+     "body": [
+      "T"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "user": "visitor",
+  "path": "/read/examples",
+  "expect": {
+   "status": 200,
+   "json": {
+    "version": 1
+   }
+  }
+ },
+ {
+  "user": "colleague",
+  "path": "/admin/install",
+  "expect": {
+   "status": 200
+  }
+ },
+ {
+  "user": "colleague",
+  "path": "/admin/faq",
+  "expect": {
+   "status": 403
+  }
+ },
+ {
+  "user": "colleague",
+  "path": "/access/remove",
+  "expect": {
+   "status": 403
+  },
+  "method": "POST",
+  "headers": {
+   "content-type": "application/json"
+  },
+  "body": {
+   "username": "colleague",
+   "version": 1
+  }
+ },
+ {
+  "user": "travis.xie",
+  "path": "/access/remove",
+  "expect": {
+   "status": 422
+  },
+  "method": "POST",
+  "headers": {
+   "content-type": "application/json"
+  },
+  "body": {
+   "username": "travis.xie",
+   "version": 2
+  }
+ },
+ {
+  "user": "travis.xie",
+  "path": "/access/remove",
+  "expect": {
+   "status": 200
+  },
+  "method": "POST",
+  "headers": {
+   "content-type": "application/json"
+  },
+  "body": {
+   "username": "colleague",
+   "version": 2
+  }
+ },
+ {
+  "user": "colleague",
+  "path": "/admin/examples",
+  "expect": {
+   "status": 403
+  },
+  "method": "POST",
+  "headers": {
+   "content-type": "application/json"
+  },
+  "body": {}
+ }
 ]

@@ -1,6 +1,6 @@
 (()=>{
  const wrap=document.querySelector('#noticeWrap'),bell=document.querySelector('#noticeBell'),panel=document.querySelector('#noticePanel');
- if(!wrap)return;
+ if(!wrap||new URLSearchParams(location.search).has("admin"))return;
  const make=(tag,cls='',text='')=>Object.assign(document.createElement(tag),{className:cls,textContent:text});
  const params=new URLSearchParams(location.search);
  const id=params.get('announcement'),listPage=params.has('announcements');

@@ -843,3 +843,97 @@ body.subpage{overflow:auto;cursor:auto}
 .category-manager button:disabled{opacity:.4;cursor:default}
 .category-add{margin-top:14px}
 .category-message:empty{display:none}
+
+/* Team sign-in */
+.manager:has(>.fy-login){margin:0 auto;min-height:100svh;display:grid;place-items:center;padding:24px 0}
+.fy-login{width:min(100%,440px);padding:clamp(36px,7vw,64px) 24px;border-radius:36px;background:linear-gradient(155deg,var(--lav),#f5f5ff 72%);text-align:center;color:var(--ink)}
+.fy-login-brand{display:inline-flex;align-items:center;gap:9px;font-size:20px}
+.fy-login-brand img{width:36px;height:36px;object-fit:contain}
+.subpage .fy-login h1{margin:36px 0 10px;font-weight:400}
+.fy-login p{margin:0;color:var(--muted);font-size:15px;line-height:1.65}
+.fy-login .pill{margin-top:32px;align-items:center;min-height:50px;padding:0 32px;cursor:pointer}
+.fy-login .pill:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.team-panel{max-width:780px;padding:clamp(16px,4vw,36px);background:#f7f7fe;border-radius:28px}
+.team-panel p,.team-person span{color:var(--muted);line-height:1.65;font-size:15px}
+.team-panel p{margin:10px 0 18px}
+.team-panel [role=status]{color:var(--ink)}
+.team-panel h3{margin-top:26px}
+.team-panel>h3:first-child{margin-top:0}
+.team-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.team-row .pill{align-items:center;cursor:pointer;padding:0 16px}
+.team-row input{border:1px solid #d9d9ef;min-width:0;flex:1 1 290px;padding:14px 16px;border-radius:24px;font:inherit;color:inherit}
+.team-person{padding:14px 0;border-top:1px solid #dfdff1}
+.team-person strong{margin-right:auto;overflow-wrap:anywhere}
+.team-home{display:block;margin-top:22px;font-size:14px}
+.team-panel dialog{margin:auto;background:white;color:var(--ink);overflow-wrap:anywhere}
+.admin-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.admin-filters button{display:inline-flex;align-items:center;gap:9px;padding:10px 16px;border-radius:30px;background:var(--paper);color:var(--ink);cursor:pointer;max-width:100%;overflow-wrap:anywhere}
+.admin-filters button:hover{background:#efedff}
+.admin-filters [aria-pressed=true]{background:var(--lav);font-weight:600}
+.admin-filters span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.admin-filters button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* Wiki assistant */
+#wikiAsk,#wikiChat{
+ position:fixed;inset:auto max(24px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) auto;
+ margin:0;padding:0;border:0;color:var(--ink);box-shadow:0 10px 36px #19224824,0 2px 6px #19224810
+}
+#wikiAsk{z-index:90;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;
+ background:transparent;cursor:pointer;
+ box-shadow:0 8px 22px #19224829,0 2px 5px #19224826}
+#wikiAsk>svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;stroke:none}
+@media(max-width:768px){#wikiAsk{width:50px;height:50px}}
+#wikiAsk span{display:none;position:absolute;right:calc(100% + 10px);white-space:nowrap;
+ background:var(--ink);color:white;font-size:14px;border-radius:22px;padding:8px 14px}
+#wikiAsk:is(:hover,:focus-visible) span{display:block}
+#wikiChat{display:none;background:white;width:min(860px,100vw - 48px);height:min(760px,100dvh - 48px);
+ border-radius:24px;overflow:hidden}
+#wikiChat:popover-open{display:flex;flex-direction:column}
+.askBar{display:flex;align-items:center;gap:12px;padding:12px 16px 12px 22px;background:linear-gradient(110deg,var(--lav),#e3f4ff)}
+.askBar strong{font-size:18px;font-weight:400;margin-right:auto}
+.askBar a,.askBar button{color:inherit;background:#ffffffbf;border:none;border-radius:24px;cursor:pointer}
+.askBar a{font-size:14px;padding:7px 12px;text-decoration:none}
+.askBar button{width:34px;height:34px;font:24px/1 sans-serif;padding:0}
+.askBar :is(a,button):hover{background:var(--lime)}
+#wikiChat iframe{width:100%;flex:1;min-height:0;border:0}
+.askHelp{text-align:center;color:var(--muted);font-size:13px;padding:10px;background:var(--paper)}
+@media(max-width:600px){
+ #wikiAsk{right:16px;bottom:calc(16px + env(safe-area-inset-bottom))}
+ #wikiChat{inset:0;width:100%;height:100dvh;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);box-sizing:border-box}
+ .askBar{gap:6px;padding:10px}
+ .askBar strong{font-size:15px}
+ .askBar a{font-size:12px;padding:6px 8px}
+ .askHelp{font-size:12px}
+}
+
+#wikiAsk svg svg{width:36px;height:36px;overflow:visible}
+#wikiAsk span{pointer-events:none}
+#wikiAsk:hover{box-shadow:0 8px 24px #5142ac47,0 2px 6px #19224820}
+.pointer-light.visible.absorbed,.pointer-light.in-chat{opacity:0;transition:none;transform-origin:10px 10px}
+.pointer-light.absorbed::before{scale:1;transition:none}
+#wikiAsk .beacon{transform-box:fill-box;transform-origin:center}
+#wikiAsk:is(.lit,:focus-visible) .beacon{filter:drop-shadow(0 0 3px #edfd7e)}
+#wikiChat{border:5px solid var(--lime);box-sizing:border-box;transform-origin:calc(100% - 30px) calc(100% - 30px);box-shadow:0 14px 54px #19224838,0 3px 10px #19224814}
+@media(max-width:600px){#wikiChat{border-width:4px}}
+@media(prefers-reduced-motion:no-preference){
+ #wikiAsk:is(.lit,:focus-visible) .beacon{animation:beaconFlash 1.85s ease-in-out infinite}
+ #wikiChat:popover-open{animation:unfold .34s cubic-bezier(.2,.76,.2,1)}
+}
+@keyframes beaconFlash{
+ 0%,100%{transform:scale(1.23);filter:drop-shadow(0 0 4px #edfd7e)}
+ 58%{transform:scale(.9);filter:drop-shadow(0 0 0 transparent);fill-opacity:.72}
+}
+@keyframes unfold{
+ from{opacity:0;transform:translateY(12px) scale(.91);box-shadow:0 0 28px #edfd7e88}
+ to{opacity:1;transform:none}
+}
+#wikiAsk svg svg{stroke:none}
+@media(prefers-reduced-motion:no-preference){
+ #wikiAsk,#wikiAsk:hover{box-shadow:none}
+ #wikiAsk>svg{border-radius:50%;animation:askBreathe 3.2s ease-in-out infinite}
+ #wikiAsk:is(:hover,:focus-visible,.lit)>svg,#wikiAsk:has(+ #wikiChat:popover-open)>svg{animation-play-state:paused}
+}
+@keyframes askBreathe{
+ 0%,100%{transform:scale(1);box-shadow:0 8px 22px #19224829,0 2px 5px #19224826,0 0 0 #9281ee00}
+ 50%{transform:scale(1.05);box-shadow:0 12px 28px #5142ac42,0 5px 12px #19224820,0 0 22px #9281ee52}
+}
