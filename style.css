@@ -886,9 +886,9 @@ body.subpage{overflow:auto;cursor:auto}
 #wikiAsk span{display:none;position:absolute;right:calc(100% + 10px);white-space:nowrap;
  background:var(--ink);color:white;font-size:14px;border-radius:22px;padding:8px 14px}
 #wikiAsk:is(:hover,:focus-visible) span{display:block}
-#wikiChat{display:none;background:white;width:min(860px,100vw - 48px);height:min(760px,100dvh - 48px);
+#wikiChat{display:none;flex-direction:column;background:white;width:min(860px,100vw - 48px);height:min(760px,100dvh - 48px);
  border-radius:24px;overflow:hidden}
-#wikiChat:popover-open{display:flex;flex-direction:column}
+#wikiChat:popover-open{display:flex}
 .askBar{display:flex;align-items:center;gap:12px;padding:12px 16px 12px 22px;background:linear-gradient(110deg,var(--lav),#e3f4ff)}
 .askBar strong{font-size:18px;font-weight:400;margin-right:auto}
 .askBar a,.askBar button{color:inherit;background:#ffffffbf;border:none;border-radius:24px;cursor:pointer}
@@ -917,15 +917,10 @@ body.subpage{overflow:auto;cursor:auto}
 @media(max-width:600px){#wikiChat{border-width:4px}}
 @media(prefers-reduced-motion:no-preference){
  #wikiAsk:is(.lit,:focus-visible) .beacon{animation:beaconFlash 1.85s ease-in-out infinite}
- #wikiChat:popover-open{animation:unfold .34s cubic-bezier(.2,.76,.2,1)}
 }
 @keyframes beaconFlash{
  0%,100%{transform:scale(1.23);filter:drop-shadow(0 0 4px #edfd7e)}
  58%{transform:scale(.9);filter:drop-shadow(0 0 0 transparent);fill-opacity:.72}
-}
-@keyframes unfold{
- from{opacity:0;transform:translateY(12px) scale(.91);box-shadow:0 0 28px #edfd7e88}
- to{opacity:1;transform:none}
 }
 #wikiAsk svg svg{stroke:none}
 @media(prefers-reduced-motion:no-preference){
@@ -936,4 +931,75 @@ body.subpage{overflow:auto;cursor:auto}
 @keyframes askBreathe{
  0%,100%{transform:scale(1);box-shadow:0 8px 22px #19224829,0 2px 5px #19224826,0 0 0 #9281ee00}
  50%{transform:scale(1.05);box-shadow:0 12px 28px #5142ac42,0 5px 12px #19224820,0 0 22px #9281ee52}
+}
+
+/* Scale the whole popover without resizing the KS viewport.
+   Overlap the sweep with opening and keep the rim attached on close. */
+@supports (transition-behavior:allow-discrete) and (overlay:auto) {
+ @media (prefers-reduced-motion:no-preference){
+  #wikiChat[popover]{
+   --zoom:340ms;
+   --sweep:cubic-bezier(.46,.03,.38,1);
+   border:0;
+   opacity:0;transform:translateZ(0) scale(.12);pointer-events:none;
+   transition:transform var(--zoom) cubic-bezier(.52,0,.35,1),
+    opacity 180ms 160ms ease-in-out,
+    display var(--zoom) allow-discrete,
+    overlay var(--zoom) allow-discrete;
+  }
+  #wikiChat[popover]:popover-open{
+   --zoom:600ms;
+   --wrap:680ms;
+   --lead:115ms;
+   opacity:1;transform:translateZ(0) scale(1);pointer-events:auto;
+   transition:transform var(--zoom) cubic-bezier(.42,0,.24,1.105),
+    opacity 185ms ease-in-out,
+    display var(--zoom) allow-discrete,overlay var(--zoom) allow-discrete;
+  }
+  #wikiChat[popover]::after{
+   content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+   border-radius:inherit;padding:5px;
+   background:linear-gradient(to top left,var(--lime) 50%,transparent 50%) 0% 0% / 214% 214% no-repeat;
+   mask:linear-gradient(black,black) content-box,linear-gradient(black,black);
+   mask-composite:exclude;
+   transition:background-position 0s var(--zoom);
+  }
+  @media(max-width:600px){#wikiChat[popover]::after{padding:4px}}
+  #wikiChat[popover]:popover-open::after{background-position:100% 100%;transition:background-position var(--wrap) var(--sweep) var(--lead)}
+  @starting-style{
+   #wikiChat[popover]:popover-open::after{background-position:0% 0%}
+   #wikiChat[popover]:popover-open{opacity:0;transform:translateZ(0) scale(.12)}
+  }
+ }
+}
+
+/* Hide the entire launcher, including the animated SVG shadow. */
+#wikiAsk:has(+ #wikiChat:popover-open){
+ opacity:0;pointer-events:none;transition:none
+}
+@supports (transition-behavior:allow-discrete) and (overlay:auto){
+ @media(prefers-reduced-motion:no-preference){
+  #wikiAsk{transition:opacity 150ms 340ms ease-out,box-shadow .3s}
+ }
+}
+
+@supports (transition-timing-function:linear(0,1)){
+ @media(prefers-reduced-motion:no-preference){
+  #wikiChat[popover]:popover-open{
+   transition-timing-function:linear(0,.012 4%,.053 8%,.13 12%,.25 16%,.405 20%,.58 24%,.728 28%,.846 32%,.928 36%,.98 40%,1.009 44%,1.021 48%,1.022 51%,1.016 56%,1.005 63%,.997 71%,.997 76%,1 90%,1),ease-in-out,ease,ease;
+   --sweep:linear(0,.012 5%,.048 10%,.126 16%,.25 22%,.435 29%,.648 36%,.824 43%,.935 50%,.992 56%,1.013 62%,1.01 66%,.914 78%,.928 83%,.99 93%,1);
+  }
+ }
+}
+
+@media(prefers-reduced-motion:no-preference){
+ #wikiChat[popover]::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;
+  box-shadow:inset 0 0 12px 5px #e4fa59a6,inset 0 0 30px 4px #e4fa5940;
+  opacity:0;animation:innerBreath 3.2s ease-in-out 795ms infinite;
+ }
+}
+@keyframes innerBreath{
+ 0%,100%{opacity:.08}
+ 50%{opacity:.9}
 }
