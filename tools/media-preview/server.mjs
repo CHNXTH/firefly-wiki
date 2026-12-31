@@ -58,10 +58,9 @@ const server=http.createServer(async(req,res)=>{
   }
   if(data)return json(200,read(join(dir,data[1]+'.json')));
   const media=/^media\/[a-f0-9-]{36}\.(png|jpg|webp|gif)$/.test(name);
-  if(!media&&!/^(index\.html|(?:app|drive|library|cases)\.js|style\.css|tools\/media-preview\/editor\.(js|css)|assets\/[\w/-]+\.(png|jpg|svg|webp|woff2|mp4|js))$/.test(name))return json(404,{});
+  if(!media&&!/^(index\.html|(?:app|drive|library|cases|faq-cloud)\.js|style\.css|tools\/media-preview\/editor\.(js|css)|assets\/[\w/-]+\.(png|jpg|svg|webp|woff2|mp4|js))$/.test(name))return json(404,{});
   const path=media?join(dir,name.slice(6)):join(root,name);
   res.setHeader('Content-Type',types[name.split('.').pop()]);
-  if(name==='index.html')return res.end(readFileSync(path,'utf8').replace('<script defer src="library.js','<link rel="stylesheet" href="tools/media-preview/editor.css"><script defer src="tools/media-preview/editor.js"></script><script defer src="library.js'));
   const size=statSync(path).size;
   const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
   const start=range?Number(range[1]):0,end=Math.min(size-1,Number(range?.[2]||size-1));

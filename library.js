@@ -1,5 +1,5 @@
 (()=>{
-const trial=location.hostname==='127.0.0.1'&&window.wikiTrial;
+const trial=location.hostname==='127.0.0.1'&&window.wikiEditor;
 const fallbackFAQ=[
  {
   "id": "start",
@@ -65,6 +65,7 @@ const defaults={
  })]
 };
 async function request(key,payload){
+ if(!trial&&key==='faq'&&!admin)return faqCloud.load();
  const res=trial?await trial.data(key,payload):await fetch(endpoint+(admin?'admin/':'read/')+key,{
   credentials:'include',headers:{'x-fx-fn':'2',...(payload?{'Content-Type':'application/json'}:{})},
   method:payload?'POST':'GET',body:payload?JSON.stringify(payload):undefined,signal:AbortSignal.timeout(12000)
@@ -82,7 +83,7 @@ async function request(key,payload){
   }
  }
  if(!res.ok||!Number.isInteger(data.version))throw Error(res.status===401?'请先登录 FX，再刷新此页':res.status===403?'仅管理员可访问':data.error||'无法读取 FX 数据，请稍后重试');
- return data;
+ return !trial&&key==='faq'&&admin?faqCloud.load():data;
 }
 function applySteps(data){
  $('#install h2').textContent=data[0].title;$('#install > p').textContent=data[0].body;
@@ -172,9 +173,9 @@ function detail(root){
  document.title=x.title+' · firefly Wiki';
  root.append(el('small','',x.category),el('h1','',x.title));
  if(x.url)root.append(Object.assign(el('a','textlink','查看原文 ↗'),{href:x.url}));
- if(trial&&x.rich)root.append(trial.read(x.rich));
+ if(x.rich)root.append(wikiEditor.read(x.rich));
  else for(const t of x.body.split('\n'))root.append(answerParagraph(t));
- if(!trial||!x.rich)for(const m of x.media){
+ if(!x.rich)for(const m of x.media){
   const media=el(m.type==='video'?'video':'img');
   media.controls=true;media.playsInline=true;media.preload='metadata';media.src=m.url;
   if(m.type==='image')media.alt=x.title;
@@ -197,7 +198,10 @@ async function editor(root){
   if(!form.reportValidity()||!trial&&!confirm('发布「'+names[key]+'」的全部修改？'))return;
   save.disabled=true;grid.inert=true;state.textContent=trial?'保存中…':'正在发布…';
   try{
-   const saved=await request(key,{items:rows,version:data.version});
+   const saved=key==='faq'&&!trial
+    ?await faqCloud.publish(rows,data,t=>state.textContent=t)
+    :await request(key,{items:rows,version:data.version});
+   if(saved.revision){data.revision=saved.revision;rows=saved.items;show()}
    data.version=saved.version;dirty=false;state.textContent=(trial?'草稿已保存 · 版本 ':'已发布 · 版本 ')+saved.version
   }catch(e){state.textContent=e.message}
   finally{grid.inert=false;save.disabled=false}
@@ -212,7 +216,40 @@ async function editor(root){
  function show(){
   const x=rows[index];
   function menu(){
-   list.replaceChildren(...rows.map((v,i)=>button((v.department||v.category||'')+'  '+(v.title||'未命名'),()=>{index=i;show()},index===i?'selected':'')));
+   list.replaceChildren(...rows.map((v,i)=>{
+    const select=button((v.department||v.category||'')+'  '+(v.title||'未命名'),()=>{index=i;show()},index===i?'selected':'');
+    if(key!=='faq')return select;
+    const line=el('div','sort-row'),handle=button('⠿',()=>{},'grip');
+    handle.title='拖动排序，或按 ↑ ↓ 移动';
+    handle.setAttribute('aria-label','调整顺序 '+v.title);
+    const move=to=>{
+     if(to===i||to<0||to>=rows.length)return;
+     rows.splice(i,1);rows.splice(to,0,v);index=rows.indexOf(x);
+     change();menu();list.children[to].querySelector('.grip').focus()
+    };
+    handle.onkeydown=e=>{
+     if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();move(i+(e.key==='ArrowUp'?-1:1))}
+    };
+    handle.onpointerdown=e=>{
+     if(e.button!==0)return;
+     handle.setPointerCapture(e.pointerId);
+     line.classList.add('moving');
+     let target;
+     handle.onpointermove=p=>{
+      const rect=list.getBoundingClientRect();
+      if(p.clientY<rect.top+26)list.scrollTop-=12;
+      if(p.clientY>rect.bottom-26)list.scrollTop+=12;
+      target?.classList.remove('drop');
+      target=document.elementFromPoint(rect.left+rect.width/2,p.clientY)?.closest('.sort-row');
+      if(target!==line)target?.classList.add('drop')
+     };
+     handle.onlostpointercapture=()=>{
+      line.classList.remove('moving');target?.classList.remove('drop');handle.onpointermove=null
+     };
+     handle.onpointerup=()=>{if(target)move([...list.children].indexOf(target))}
+    };
+    line.append(handle,select);return line
+   }));
    if(key!=='install')list.append(button('＋ 新增'+(key==='faq'?'问题':'案例'),()=>{
     rows.push(key==='faq'?{id:crypto.randomUUID(),category:x.category,title:'',body:'',media:[]}:{department:x.department,question:'',title:'',summary:'',body:[]});
     index=rows.length-1;change();show()
@@ -234,10 +271,19 @@ async function editor(root){
    wrap.append(input);form.append(wrap)
   }
   if(key==='examples'){field('department','部门');field('question','提问',true)}
-  if(key==='faq')field('category','分类');
+  if(key==='faq'){
+   const group=el('fieldset','faq-category');
+   group.append(el('legend','','分类'));
+   for(const name of new Set([...fallbackFAQ,...rows].map(item=>item.category))){
+    const label=el('label'),radio=Object.assign(el('input'),{type:'radio',name:'category',value:name,checked:name===x.category});
+    radio.onchange=()=>{x.category=name;change();menu()};
+    label.append(radio,name);group.append(label)
+   }
+   form.append(group)
+  }
   field('title','标题');
   if(key==='examples')field('summary','卡片摘要',true);
-  if(trial&&key==='faq')trial.mount({x,form,change,save});
+  if(key==='faq')wikiEditor.mount({x,form,change,save});
   else field('body',key==='install'?'说明':'正文 · 每段一行',true);
   if(x.kind==='table'){field('columns','表头（JSON）',true);field('rows','表格行（JSON）',true)}
   if(x.kind==='image'){field('image','配图地址');field('alt','图片说明')}
@@ -248,14 +294,6 @@ async function editor(root){
   }
   if(key==='faq'){
    field('url','跳转链接 · 留空打开站内详情',false,true);
-   if(!trial){
-    field('cover','封面链接 · 默认取第一张图片或视频首帧',false,true);
-    x.media.forEach((m,i)=>{
-     field('url',(m.type==='video'?'视频':'图片')+' HTTPS 直链',false,false,m);
-     form.append(button('移除此素材',()=>{x.media.splice(i,1);change();show()}))
-    });
-    for(const type of ['image','video'])form.append(button(type==='video'?'＋ 视频':'＋ 图片',()=>{x.media.push({type,url:''});change();show()}))
-   }
   }
   const actions=el('div','manage-actions');
   for(const delta of [-1,1])if(rows[index+delta])actions.append(button(delta===1?'下移':'上移',()=>{

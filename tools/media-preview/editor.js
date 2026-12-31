@@ -1,8 +1,9 @@
 (()=>{
+ const local=location.hostname==='127.0.0.1';
  const node=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
  const btn=(name,run)=>Object.assign(node('button',name),{type:'button',onclick:run});
  const secure=url=>{try{return /^https:\/\//i.test(url)&&new URL(url).protocol==='https:'}catch{return false}};
- const imageUrl=url=>secure(url)||/^media\/[a-f0-9-]{36}\.(png|jpg|gif|webp)$/.test(url);
+ const imageUrl=url=>faqCloud.has(url)||secure(url)||local&&/^media\/[a-f0-9-]{36}\.(png|jpg|gif|webp)$/.test(url);
  function picture(url){
   return Object.assign(node('img'),{src:url,alt:'正文插图'})
  }
@@ -92,7 +93,10 @@
     for(const file of files){
      if(!file.type.startsWith('image/'))throw Error('视频请使用视频链接');
      if(file.size>15*1024*1024)throw Error('单张图片请控制在 15 MB 以内');
-     help.textContent='正在上传图片…';
+     help.textContent='正在处理图片…';
+     if(!local){
+      const img=picture(await faqCloud.stage(file));await img.decode();images.push(img);continue
+     }
      const r=await fetch('upload',{method:'POST',headers:{'x-wiki-trial':'1'},body:file});
      const result=await r.json();if(!r.ok)throw Error(result.error);
      const img=picture(result.url);await img.decode();images.push(img)
@@ -100,7 +104,7 @@
     form.closest('.manage-grid').inert=false;
     if(isCover){x.cover=images[0].getAttribute('src');x.coverFromBody=false;refresh();change()}
     else insert(images.map(i=>'<br>'+i.outerHTML+'<br>').join(''));
-    help.textContent='图片已上传到本机，保存草稿后生效。'
+    help.textContent=local?'图片已上传到本机，保存草稿后生效。':'图片已添加，发布时上传至 FX。'
    }catch(e){help.textContent=e.message}
    finally{form.closest('.manage-grid').inert=false;save.disabled=false}
   }
@@ -132,7 +136,13 @@
    const d=e.clipboardData;
    if(d.files.length)return upload([...d.files]);
    const html=d.getData('text/html');
-   if(html)insert(read(html).innerHTML);
+   if(html){
+    const clean=read(html);
+    if(!local&&Array.from(clean.querySelectorAll('img')).some(img=>!faqCloud.has(img.src)&&!img.src.startsWith('https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/'))){
+     help.textContent='外部图片请使用截图粘贴或选择本地文件';return
+    }
+    insert(clean.innerHTML)
+   }
    else{restore();document.execCommand('insertText',false,d.getData('text/plain'));sync()}
   };
   body.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)upload([...e.dataTransfer.files])};
@@ -152,5 +162,5 @@
   tools.append(preview);shell.append(tools,body);refresh();
   form.append(node('strong','正文'),shell,help,cover,pick,custom)
  }
- window.wikiTrial={data,mount,read}
+ window.wikiEditor={data,mount,read}
 })();

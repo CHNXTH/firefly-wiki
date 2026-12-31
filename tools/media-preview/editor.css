@@ -23,3 +23,15 @@
 .draft-preview{width:min(760px,94vw);max-width:94vw;max-height:88vh;overflow:auto;color:var(--ink);text-align:left}
 .draft-preview h2{font-size:26px;margin:24px 0}
 .draft-preview button{position:static}
+.faq-category{border:0;margin:0 0 20px;padding:0;display:flex;flex-wrap:wrap;gap:10px 20px}
+.faq-category legend{margin-bottom:10px;font-weight:500}
+.manage-form .faq-category label{display:flex;align-items:center;gap:7px;cursor:pointer;margin:0;font-size:15px;font-weight:400}
+.manage-form .faq-category input{width:17px;height:17px;margin:0;accent-color:var(--ink);cursor:pointer}
+.faq-category label:has(:checked){font-weight:700}
+.sort-row{display:flex;align-items:center;border-radius:16px;position:relative}
+.sort-row:has(.selected){background:var(--lav)}
+.manage-list .sort-row button{padding:14px 12px 14px 2px;overflow-wrap:anywhere}
+.manage-list .sort-row .grip{width:34px;align-self:stretch;flex:none;padding:0;cursor:grab;touch-action:none;color:#79809e;font:21px system-ui;text-align:center}
+.sort-row .grip:hover,.sort-row.moving .grip{color:var(--ink)}
+.sort-row.moving .grip{cursor:grabbing}
+.sort-row.drop{box-shadow:inset 0 0 0 2px #797bc2}
