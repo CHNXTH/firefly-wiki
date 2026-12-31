@@ -17,6 +17,46 @@ function valid(section,a){
 export default {async fetch(req,ctx){
  const [,route,key]=new URL(req.url).pathname.split('/');
  const send=(data,status=200)=>Response.json(data,{status});
+ // FX serializes calls to the same function, so increments are serialized.
+ if(route==='views'){
+  const idOK=id=>typeof id==='string'&&/^[a-z0-9-]{1,80}$/.test(id);
+  const catalog=kv.get('faq.view.catalog')||[];
+  if(key==='catalog'&&req.method==='POST'){
+   if(ctx.user?.username!=='travis.xie')return send({error:'仅管理员可访问'},403);
+   let ids;try{ids=(await req.json()).ids}catch{return send({},422)}
+   if(!Array.isArray(ids)||ids.length>500||!ids.every(idOK)||new Set(ids).size!==ids.length)return send({},422);
+   kv.set('faq.view.catalog',ids);return send({ok:true})
+  }
+  if(!ctx.user?.username)return send({},403);
+  if(!key&&req.method==='GET'){
+   const ids=(new URL(req.url).searchParams.get('ids')||'').split(',').filter(Boolean);
+   if(ids.length>50||!ids.every(id=>idOK(id)&&catalog.includes(id)))return send({error:'目录未同步'},422);
+   const values=kv.mget(ids.map(id=>'faq.view.'+id));
+   return send({counts:Object.fromEntries(ids.map((id,i)=>[id,values[i]||0]))})
+  }
+  if(key==='counts'&&req.method==='POST'){
+   let ids;try{ids=(await req.json()).ids}catch{return send({},422)}
+   if(!Array.isArray(ids)||ids.length>50||!ids.every(idOK))return send({error:'问题 ID 无效'},422);
+   const known=ids.filter(id=>catalog.includes(id));
+   const values=known.length?kv.mget(known.map(id=>'faq.view.'+id)):[];
+   const counts=Object.fromEntries(ids.map(id=>[id,null]));
+   known.forEach((id,i)=>counts[id]=values[i]||0);
+   return send({counts})
+  }
+  if(key==='hit'&&req.method==='POST'){
+   let id;try{id=(await req.json()).id}catch{return send({},422)}
+   if(!idOK(id)||!catalog.includes(id))return send({error:'问题不存在'},404);
+   const user=String(ctx.user.username);
+   if(!/^[a-zA-Z0-9_.-]{1,64}$/.test(user))return send({},422);
+   const seen='faq.seen.'+id+'.'+user, countKey='faq.view.'+id;
+   let count=kv.get(countKey)||0;
+   if(!cache.get(seen)){
+    count++;kv.set(countKey,count);cache.set(seen,true,30)
+   }
+   return send({count})
+  }
+  return send({},405)
+ }
  if(route==='admin'){
   if(ctx.user?.username!=='travis.xie')return send({error:'仅管理员可访问'},403);
  }else if(route!=='read'||req.method!=='GET')return send({},403);

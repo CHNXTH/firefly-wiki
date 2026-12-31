@@ -54,11 +54,14 @@
   check((await api('current-user')).username===owner,'仅限本人发布');
   const guard=async()=>check((await current())===previous.revision,'版本已变化，请刷新后重新编辑');
   await guard();
+  const original=await load(previous.revision);
+  const oldItems=new Map(original.items.map(x=>[x.id,x]));
   const {version}=await api('publish/prepare',{pageKey});
   check(/^\d{14}-[a-z0-9]+$/.test(version),'FX 返回的版本无效');
   const prefix=base+'revision/'+version+'/';
   const batch=new Map([['index.html',new Blob(['<!doctype html><title>firefly Wiki</title>'],{type:'text/html'})]]);
-  let json=JSON.stringify(rows);
+  const datedRows=rows.map(x=>({...x,publishedVersion:oldItems.get(x.id)?.publishedVersion||((oldItems.has(x.id)?original.revision:version).slice(0,14))}));
+  let json=JSON.stringify(datedRows);
   notices=JSON.parse(JSON.stringify(notices));
   for(const [url,{blob,name}] of files){
    if(!json.includes(url)&&!JSON.stringify(notices).includes(url))continue;

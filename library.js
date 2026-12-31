@@ -141,7 +141,51 @@ function visual(x){
 }
 const desktop=matchMedia('(min-width:901px)');
 const pageSize=()=>desktop.matches?8:6;
-let items=defaults.faq,limit=pageSize(),topic='全部';
+let faqRevision='',items=defaults.faq,limit=pageSize(),topic='全部',sort='default',counts={},viewsReady=false;
+const viewRequest=async(path,body,keepalive=false)=>{
+ const r=await fetch(endpoint+'views'+path,{credentials:'include',keepalive,headers:{'x-fx-fn':'2',...(body?{'Content-Type':'application/json'}:{})},method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(12000)});
+ if(!r.ok)throw Error('浏览量暂不可用');
+ return r.json()
+};
+async function loadViews(){
+ if(trial||location.hostname!=='fx.nioint.com')return;
+ try{
+  const result={};
+  for(let i=0;i<items.length;i+=50){
+   const ids=items.slice(i,i+50).map(x=>x.id).join(',');
+   Object.assign(result,(await viewRequest('/counts',{ids:ids.split(',')})).counts)
+  }
+  counts=result;viewsReady=true;render()
+ }catch{viewsReady=false;render()}
+}
+function recordView(id){return viewRequest('/hit',{id},true).catch(()=>null)}
+const sortControl=$('.faq-sort'),sortButton=$('#faqSortButton'),sortMenu=$('#faqSortMenu');
+const sortOptions=[...sortMenu.querySelectorAll('[role=option]')];
+function closeSort(focus=false){
+ sortMenu.hidden=true;sortButton.setAttribute('aria-expanded','false');
+ if(focus)sortButton.focus()
+}
+function openSort(){
+ sortMenu.hidden=false;sortButton.setAttribute('aria-expanded','true');
+ sortOptions.find(o=>o.dataset.value===sort)?.focus()
+}
+sortButton.onclick=()=>sortMenu.hidden?openSort():closeSort(true);
+sortOptions.forEach(o=>o.onclick=()=>{
+ sort=o.dataset.value;$('#faqSortLabel').textContent=o.textContent;
+ sortOptions.forEach(x=>x.setAttribute('aria-selected',String(x===o)));
+ limit=pageSize();closeSort(true);render()
+});
+sortControl.onkeydown=e=>{
+ if(e.key==='Escape'){e.preventDefault();closeSort(true);return}
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Home'||e.key==='End'){
+  e.preventDefault();if(sortMenu.hidden){openSort();return}
+  const i=sortOptions.indexOf(document.activeElement);
+  const n=e.key==='Home'?0:e.key==='End'?sortOptions.length-1:(i+(e.key==='ArrowDown'?1:-1)+sortOptions.length)%sortOptions.length;
+  sortOptions[n].focus()
+ }
+};
+document.addEventListener('click',e=>{if(!sortControl.contains(e.target))closeSort()});
+sortControl.addEventListener('focusout',e=>{if(e.relatedTarget&&!sortControl.contains(e.relatedTarget))closeSort()});
 const search=$('.find input'),more=$('#moreFAQ');
 const mobile=matchMedia('(max-width:600px)');
 const sizing=new ResizeObserver(entries=>{
@@ -159,13 +203,22 @@ function render(){
  }));
  const words=search.value.trim().toLowerCase().split(/\s+/);
  const hits=items.filter(x=>(topic==='全部'||topic===x.category)&&words.every(w=>[x.title,x.category,x.body].join(' ').toLowerCase().includes(w)));
+ const position=new Map(items.map((x,i)=>[x.id,i]));
+ if(sort==='popular')hits.sort((a,b)=>(counts[b.id]||0)-(counts[a.id]||0)||position.get(a.id)-position.get(b.id));
+ if(sort==='recent')hits.sort((a,b)=>String(b.publishedVersion||faqRevision).localeCompare(String(a.publishedVersion||faqRevision))||position.get(a.id)-position.get(b.id));
  $('#cards').replaceChildren(...hits.slice(0,limit).map(x=>{
   const a=el('a','storycard');
   a.href=x.url||'?question='+encodeURIComponent(x.id);
   if(x.url){a.target='_blank';a.rel='noopener noreferrer'}
   const caption=el('div','caption');
   caption.append(el('small','',x.category+(x.url?'  ↗':'')),el('h3','',x.title));
-  a.append(visual(x),caption);return a
+  const cover=visual(x);
+  const views=el('span','view-count');
+  views.title='打开问题的浏览次数';
+  views.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2.5 10 1 12c1.5 2 5.5 7 11 7s9.5-5 11-7c-1.5-2-5.5-7-11-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg>';
+  views.append(el('span','',viewsReady&&counts[x.id]!=null?String(counts[x.id]):'—'));cover.append(views);
+  if(x.url)a.addEventListener('click',()=>recordView(x.id));
+  a.append(cover,caption);return a
  }));
  all('.storycard').forEach(c=>sizing.observe(c));
  more.hidden=hits.length<=limit;
@@ -176,6 +229,7 @@ more.onclick=()=>{limit+=pageSize();render()};
 desktop.addEventListener('change',()=>{limit=pageSize();render()});
 function detail(root){
  const x=items.find(v=>v.id===question);
+ if(x&&!trial&&location.hostname==='fx.nioint.com')recordView(x.id);
  root.replaceChildren(Object.assign(el('a','back','←  常见问题'),{href:'?view=home#faq'}));
  if(!x){root.append(el('h1','','未找到该问题'));return}
  document.title=x.title+' · firefly Wiki';
@@ -186,9 +240,12 @@ function detail(root){
  if(next!==x)root.append(Object.assign(el('a','following','下一个问题　'+next.title+' →'),{href:next.url||'?question='+next.id}))
 }
 async function editor(root){
- const names={faq:'常见问题',examples:'使用技巧',install:'安装方法',notices:'更新公告'};
+ const names={faq:'常见问题',examples:'应用案例',install:'安装方法',notices:'更新公告'};
  const key=Object.hasOwn(names,params.get('section'))?params.get('section'):'faq';
  const data=await request(key);
+ if(key==='faq'&&!trial){
+  try{await viewRequest('/catalog',{ids:data.items.map(x=>x.id)})}catch{console.warn('浏览量目录同步失败')}
+ }
  let rows=data.items||structuredClone(defaults[key]),index=0,dirty=false;
  document.title='内容管理 · firefly Wiki';
  const nav=el('div','manage-nav'),list=el('div','manage-list'),form=el('form','manage-form'),grid=el('div','manage-grid');
@@ -203,7 +260,9 @@ async function editor(root){
     :key==='faq'&&!trial
     ?await faqCloud.publish(rows,data,t=>state.textContent=t)
     :await request(key,{items:rows,version:data.version});
-   if(saved.revision){data.revision=saved.revision;rows=key==='notices'?saved.notices:saved.items;show()}
+   if(saved.revision){
+    if(key==='faq'){try{await viewRequest('/catalog',{ids:saved.items.map(x=>x.id)})}catch{state.textContent='内容已发布，浏览量目录同步失败，请重新打开后台重试';data.revision=saved.revision;rows=saved.items;dirty=false;show();return}}
+    data.revision=saved.revision;rows=key==='notices'?saved.notices:saved.items;show()}
    data.version=saved.version;dirty=false;state.textContent=(trial?'草稿已保存 · 版本 ':'已发布 · 版本 ')+saved.version
   }catch(e){state.textContent=e.message}
   finally{grid.inert=false;save.disabled=false}
@@ -315,13 +374,13 @@ if(admin||question){
   root.textContent=e.message;
   root.append(Object.assign(el('a','back','登录 FX'),{href:e.login||'https://fx.nioint.com/',rel:'noopener'}))
  });
- else if(trial||location.hostname==='fx.nioint.com')request('faq').then(d=>{items=d.items||items}).catch(()=>{}).finally(()=>detail(root));
+ else if(trial||location.hostname==='fx.nioint.com')request('faq').then(d=>{items=d.items||items;faqRevision=(d.revision||'').slice(0,14)}).catch(()=>{}).finally(()=>detail(root));
  else detail(root)
 }else{
  render();
  if(trial||location.hostname==='fx.nioint.com'){
-  for(const [key,apply] of Object.entries({faq:a=>{items=a;render()},examples:applyCases,install:applySteps})){
-   request(key).then(d=>{if(d.items)apply(d.items)}).catch(()=>console.warn('使用站点内置内容',key))
+  for(const [key,apply] of Object.entries({faq:a=>{items=a;render();loadViews()},examples:applyCases,install:applySteps})){
+   request(key).then(d=>{if(key==='faq')faqRevision=(d.revision||'').slice(0,14);if(d.items)apply(d.items)}).catch(()=>console.warn('使用站点内置内容',key))
   }
  }
 }

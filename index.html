@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>firefly Wiki · 团队知识库</title>
 <link rel="icon" href="assets/firefly.png">
-<link rel="stylesheet" href="style.css?v=faq7">
+<link rel="stylesheet" href="style.css?v=faq13">
 <script defer src="cases.js?v=tips25"></script>
 <script defer src="app.js?v=c4856c93266e8f3a"></script>
 <link rel="stylesheet" href="tools/media-preview/editor.css?v=2">
-<script defer src="faq-cloud.js?v=3"></script>
+<script defer src="faq-cloud.js?v=4"></script>
 <script defer src="tools/media-preview/editor.js?v=3"></script>
-<script defer src="library.js?v=faq4"></script>
+<script defer src="library.js?v=faq8"></script>
 <script defer src="notices.js?v=3"></script>
 <link rel="stylesheet" href="notices.css?v=3">
 <script defer src="assets/drive/points.js"></script>
@@ -26,7 +26,7 @@
 </defs></svg>
 <header>
 <a class="brand" href="#home"><img src="assets/firefly.png" alt=""><span class="brand-name">firefly Wiki</span></a>
-<nav id="nav"><a href="#about">认识 Wiki</a><a href="#examples">使用技巧</a><a href="#install">安装方法</a><a href="#faq">常见问题</a></nav>
+<nav id="nav"><a href="#about">认识 Wiki</a><a href="#examples">应用案例</a><a href="#install">安装方法</a><a href="#faq">常见问题</a></nav>
 <div class="header-links">
 <div class="notice-wrap" id="noticeWrap">
 <button class="notice-bell" id="noticeBell" type="button" aria-label="更新公告" aria-expanded="false" aria-controls="noticePanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a2 2 0 0 0-2 2v.3A7 7 0 0 0 5 11v3.2L3.4 17a1 1 0 0 0 .9 1.5h15.4a1 1 0 0 0 .9-1.5L19 14.2V11a7 7 0 0 0-5-6.7V4a2 2 0 0 0-2-2Zm-3 18a3 3 0 0 0 6 0Z"/></svg><i hidden></i></button>
@@ -99,7 +99,7 @@
 </div>
 <div id="drive" aria-hidden="true"><canvas></canvas></div>
 <section id="examples" class="wrap reveal">
-<h2 class="tag">使用技巧</h2>
+<h2 class="tag">应用案例</h2>
 <div id="anima" class="tabs" role="group" aria-label="选择部门"></div>
 <div class="demo">
 <div class="demohead"><button type="button" class="agents" aria-label="切换到下一个 AI 助手图标"></button><button type="button" class="tutorial-trigger" aria-haspopup="dialog" aria-controls="tutorial"><span class="tutorial-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.8c0-.8.9-1.3 1.6-.8l8 5.1c.7.4.7 1.4 0 1.8l-8 5.1c-.7.5-1.6 0-1.6-.8z"/></svg></span><span>先调用 <strong>$ks-firefly-wiki-reader</strong>，再输入你的问题。</span></button></div>
@@ -126,10 +126,12 @@
 <span class="tag">常见问题</span>
 <h2>遇到问题，试试这样解决</h2>
 <div class="library-tools"><div id="topics" role="group" aria-label="问题分类"></div>
-<label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" placeholder="输入关键词搜索" aria-label="搜索常见问题"></label></div>
+<div class="faq-controls"><div class="faq-sort"><button id="faqSortButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="faqSortMenu"><span id="faqSortLabel">默认排序</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+<div id="faqSortMenu" class="faq-sort-menu" role="listbox" aria-label="问题排序" hidden><button type="button" role="option" data-value="default" aria-selected="true">默认排序</button><button type="button" role="option" data-value="popular" aria-selected="false">最热</button><button type="button" role="option" data-value="recent" aria-selected="false">最新</button></div></div>
+<label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" placeholder="输入关键词搜索" aria-label="搜索常见问题"></label>
+</div></div>
 <div id="cards"></div><div id="result" role="status"></div>
 <button class="pill grey" id="moreFAQ">查看更多</button>
-<a class="feedback" href="https://nio.feishu.cn/share/base/form/shrcnXSK33eY82cgSBvbUdG4Pnc" target="_blank" rel="noopener noreferrer">我要反馈<svg aria-hidden="true"><use href="#out"/></svg></a>
 </section>
 </main>
 <footer class="site-footer">
@@ -137,7 +139,7 @@
 <div class="footer-body"><div class="footer-inner">
 <a class="brand" href="#home"><img src="assets/firefly.png" alt="">firefly Wiki</a>
 <p>让知识成为团队可复用的资产</p>
-<nav aria-label="页脚导航"><a href="#examples">使用技巧</a><a href="#install">安装方法</a><a href="https://nio.feishu.cn/share/base/form/shrcnXSK33eY82cgSBvbUdG4Pnc" target="_blank" rel="noopener noreferrer">反馈 <svg aria-hidden="true"><use href="#out"/></svg></a><a href="#home">返回顶部 ↑</a></nav>
+<nav aria-label="页脚导航"><a href="#examples">应用案例</a><a href="#install">安装方法</a><a href="https://nio.feishu.cn/share/base/form/shrcnXSK33eY82cgSBvbUdG4Pnc" target="_blank" rel="noopener noreferrer">反馈 <svg aria-hidden="true"><use href="#out"/></svg></a><a href="#home">返回顶部 ↑</a></nav>
 </div></div>
 </footer>
 <dialog id="fullAnswer" aria-labelledby="answerTitle"><button class="close" aria-label="关闭">×</button><h3 id="answerTitle"></h3><div id="answerBody"></div><div id="anima-panel" hidden>

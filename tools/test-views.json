@@ -1,0 +1,169 @@
+[
+  {
+    "method": "POST",
+    "path": "/views/catalog",
+    "user": "other",
+    "body": {
+      "ids": [
+        "a",
+        "b"
+      ]
+    },
+    "expect": {
+      "status": 403
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/views/catalog",
+    "user": "travis.xie",
+    "body": {
+      "ids": [
+        "a",
+        "b"
+      ]
+    },
+    "expect": {
+      "status": 200,
+      "json": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/views?ids=a,b",
+    "user": "reader",
+    "expect": {
+      "status": 200,
+      "json": {
+        "counts": {
+          "a": 0,
+          "b": 0
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/views/hit",
+    "user": "reader",
+    "body": {
+      "id": "a"
+    },
+    "expect": {
+      "status": 200,
+      "json": {
+        "count": 1
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/views/hit",
+    "user": "reader",
+    "body": {
+      "id": "a"
+    },
+    "expect": {
+      "status": 200,
+      "json": {
+        "count": 1
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/views/hit",
+    "user": "another",
+    "body": {
+      "id": "a"
+    },
+    "expect": {
+      "status": 200,
+      "json": {
+        "count": 2
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/views/hit",
+    "user": "reader",
+    "body": {
+      "id": "unknown"
+    },
+    "expect": {
+      "status": 404
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/views?ids=a,b",
+    "user": "reader",
+    "expect": {
+      "status": 200,
+      "json": {
+        "counts": {
+          "a": 2,
+          "b": 0
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/views/counts",
+    "user": "reader",
+    "body": {
+      "ids": [
+        "a",
+        "b"
+      ]
+    },
+    "expect": {
+      "status": 200,
+      "json": {
+        "counts": {
+          "a": 2,
+          "b": 0
+        }
+      }
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/views/counts",
+    "user": "reader",
+    "body": {
+      "ids": [
+        "missing"
+      ]
+    },
+    "expect": {
+      "status": 200,
+      "json": {
+        "counts": {
+          "missing": null
+        }
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/read/faq",
+    "user": "reader",
+    "expect": {
+      "status": 200
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/admin/faq",
+    "user": "reader",
+    "body": {},
+    "expect": {
+      "status": 403
+    }
+  }
+]
