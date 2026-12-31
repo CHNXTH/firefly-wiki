@@ -139,7 +139,9 @@ function visual(x){
  if(x.media.some(m=>m.type==='video'))box.append(el('span','playmark','▶'));
  return box
 }
-let items=defaults.faq,limit=6,topic='全部';
+const desktop=matchMedia('(min-width:901px)');
+const pageSize=()=>desktop.matches?8:6;
+let items=defaults.faq,limit=pageSize(),topic='全部';
 const search=$('.find input'),more=$('#moreFAQ');
 const mobile=matchMedia('(max-width:600px)');
 const sizing=new ResizeObserver(entries=>{
@@ -152,7 +154,7 @@ function render(){
  const topics=['全部',...new Set(items.map(x=>x.category))];
  if(!topics.includes(topic))topic='全部';
  $('#topics').replaceChildren(...topics.map(name=>{
-  const b=button(name,()=>{topic=name;limit=6;render()});
+  const b=button(name,()=>{topic=name;limit=pageSize();render()});
   b.setAttribute('aria-pressed',name===topic);return b
  }));
  const words=search.value.trim().toLowerCase().split(/\s+/);
@@ -169,8 +171,9 @@ function render(){
  more.hidden=hits.length<=limit;
  $('#result').textContent=hits.length?'':'没有找到相关问题，试试其他关键词或分类。'
 }
-search.oninput=()=>{limit=6;render()};
-more.onclick=()=>{limit+=6;render()};
+search.oninput=()=>{limit=pageSize();render()};
+more.onclick=()=>{limit+=pageSize();render()};
+desktop.addEventListener('change',()=>{limit=pageSize();render()});
 function detail(root){
  const x=items.find(v=>v.id===question);
  root.replaceChildren(Object.assign(el('a','back','←  常见问题'),{href:'?view=home#faq'}));

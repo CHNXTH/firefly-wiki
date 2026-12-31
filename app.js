@@ -153,8 +153,8 @@ function openAnima(){
 }
 if(location.hash==='#anima')openAnima();else select(0);
 window.addEventListener('hashchange',()=>{if(location.hash==='#anima')openAnima()});
-const skillBase='https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-skills/revision/20261230083515-f0c3fb0c/';
-const setupHash='fd3ff3dfd91aaafb48a34f326fb0e59ff54fb5e09f5ea7b93572d9d5e60499fc';
+const skillBase='https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-skills/revision/20261231074842-016cc188/';
+const setupHash='14b54fa2d1d6fe2b113d64c0c79dbdebc1f03b480e20305b44f164746b4d2d5f';
 const readerHash='a2bb42979db887658c44de71f6e2250efbd67077c32865426562944f957eb0c3';
 const messages={
  link:auto,
