@@ -245,7 +245,7 @@ function updateNav(){
 }
 
 // Keep the existing wave timing for the knowledge graph.
-const canvas=$('canvas'),ctx=canvas.getContext('2d'),motion=$('#motion');
+const canvas=$('canvas'),ctx=canvas.getContext('2d');
 let w,h,time=0,last=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,visible=true,frame;
 const {sin,cos,PI}=Math;
 // FY master artwork, slides 74–79. Preserve each SVG's original proportions.
@@ -346,10 +346,10 @@ function loop(now){
  frame=requestAnimationFrame(loop)
 }
 function sync(){
- cancelAnimationFrame(frame);motion.classList.toggle('paused',paused);motion.setAttribute('aria-label',paused?'播放动画':'暂停动画');
+ cancelAnimationFrame(frame);
  if(!paused&&visible)frame=requestAnimationFrame(loop)
 }
-motion.onclick=()=>{paused=!paused;sync()};
+
 // The next section slides over the pinned hero. Only its backdrop blurs.
 const hero=$('.hero'),intro=$('.intro'),about=$('#about');
 const wordmark=$('header .brand');
@@ -364,7 +364,7 @@ function updateCover(){
  intro.style.opacity=1-eased;
  intro.style.transform=motionPreference.matches?'translateY(-50%)':'translateY(calc(-50% - '+(eased*16)+'px)) scale('+(1-eased*.035)+')';
  intro.inert=fade>=.98;
- motion.inert=edge<rect.bottom-40;
+
  const exposed=edge>rect.top+1;
  if(visible!==exposed){visible=exposed;sync()}
  updateNav();
@@ -931,11 +931,18 @@ const entrances=new IntersectionObserver(entries=>{
 },{rootMargin:'0px'});
 all('#about .wrap > :is(.tag,h2,.cloud-flow,.principle),#about .story > *,#examples > .demo,#install > :is(.tag,h2,p),.steps article,#manual,#faq > *').forEach(el=>entrances.observe(el));
 
-/* Load KS on first open and retain the conversation when collapsed. */
+/* Load the assistant on first open and retain the conversation when collapsed. */
 ;(() => {
   const panel = document.getElementById('wikiChat');
   const trigger = document.getElementById('wikiAsk');
   if (!panel || !trigger) return;
+  const expand = document.getElementById('askExpand');
+  expand.addEventListener('click', () => {
+    const large = panel.classList.toggle('expanded');
+    expand.setAttribute('aria-pressed', String(large));
+    expand.setAttribute('aria-label', large ? '还原对话框' : '放大对话框');
+    expand.textContent = large ? '⤡' : '⤢';
+  });
   const link = panel.querySelector('a');
   if (!panel.showPopover) {
     trigger.addEventListener('click', () => link.click());
