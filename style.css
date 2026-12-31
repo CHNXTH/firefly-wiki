@@ -729,8 +729,8 @@ header.capsule::before{inset:9px var(--gutter);border-radius:42px;background:lin
 #cards{text-align:left;row-gap:30px}
 @media(min-width:901px){
  #cards{grid-template-columns:repeat(4,minmax(0,1fr))}
- #cards .caption{padding-block:15px 18px}
- #cards .caption h3{font-size:clamp(16px,1.3vw,18px);line-height:1.45;margin-top:6px}
+ #cards .caption{padding:15px 7% 18px}
+ #cards .caption h3{font-size:clamp(16px,1.3vw,18px);line-height:1.45;margin-top:6px;text-wrap:wrap}
 }
 .storycard{background:#f5f5f7;overflow:hidden;border-radius:32px;transition:transform .3s,box-shadow .3s}
 .caption{padding:20px 9% 30px}
