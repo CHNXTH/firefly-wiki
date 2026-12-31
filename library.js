@@ -1,4 +1,5 @@
 (()=>{
+const trial=location.hostname==='127.0.0.1'&&window.wikiTrial;
 const fallbackFAQ=[
  {
   "id": "start",
@@ -64,7 +65,7 @@ const defaults={
  })]
 };
 async function request(key,payload){
- const res=await fetch(endpoint+(admin?'admin/':'read/')+key,{
+ const res=trial?await trial.data(key,payload):await fetch(endpoint+(admin?'admin/':'read/')+key,{
   credentials:'include',headers:{'x-fx-fn':'2',...(payload?{'Content-Type':'application/json'}:{})},
   method:payload?'POST':'GET',body:payload?JSON.stringify(payload):undefined,signal:AbortSignal.timeout(12000)
  });
@@ -171,8 +172,9 @@ function detail(root){
  document.title=x.title+' · firefly Wiki';
  root.append(el('small','',x.category),el('h1','',x.title));
  if(x.url)root.append(Object.assign(el('a','textlink','查看原文 ↗'),{href:x.url}));
- for(const t of x.body.split('\n'))root.append(answerParagraph(t));
- for(const m of x.media){
+ if(trial&&x.rich)root.append(trial.read(x.rich));
+ else for(const t of x.body.split('\n'))root.append(answerParagraph(t));
+ if(!trial||!x.rich)for(const m of x.media){
   const media=el(m.type==='video'?'video':'img');
   media.controls=true;media.playsInline=true;media.preload='metadata';media.src=m.url;
   if(m.type==='image')media.alt=x.title;
@@ -191,21 +193,21 @@ async function editor(root){
  const nav=el('div','manage-nav'),list=el('div','manage-list'),form=el('form','manage-form'),grid=el('div','manage-grid');
  const state=el('span','','版本 '+data.version);
  state.role='status';
- const save=button('发布修改',async()=>{
-  if(!form.reportValidity()||!confirm('发布「'+names[key]+'」的全部修改？'))return;
-  save.disabled=true;grid.inert=true;state.textContent='正在发布…';
+ const save=button(trial?'保存草稿':'发布修改',async()=>{
+  if(!form.reportValidity()||!trial&&!confirm('发布「'+names[key]+'」的全部修改？'))return;
+  save.disabled=true;grid.inert=true;state.textContent=trial?'保存中…':'正在发布…';
   try{
    const saved=await request(key,{items:rows,version:data.version});
-   data.version=saved.version;dirty=false;state.textContent='已发布 · 版本 '+saved.version
+   data.version=saved.version;dirty=false;state.textContent=(trial?'草稿已保存 · 版本 ':'已发布 · 版本 ')+saved.version
   }catch(e){state.textContent=e.message}
   finally{grid.inert=false;save.disabled=false}
  },'pill navy');
- function change(){dirty=true;state.textContent='有未发布的修改'}
+ function change(){dirty=true;state.textContent=trial?'草稿未保存':'有未发布的修改'}
  window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
  for(const [id,name] of Object.entries(names))nav.append(Object.assign(el('a',id===key?'selected':'',name),{href:'?admin&section='+id}));
  nav.append(state,save);
  grid.append(list,form);
- root.replaceChildren(Object.assign(el('a','back','←  firefly Wiki'),{href:'?view=home'}),el('h1','','内容管理'),nav,grid);
+ root.replaceChildren(Object.assign(el('a','back','←  firefly Wiki'),{href:'?view=home'}),el('h1','',trial?'内容管理 · 本地试用':'内容管理'),nav,grid);
  form.onsubmit=e=>e.preventDefault();
  function show(){
   const x=rows[index];
@@ -235,7 +237,8 @@ async function editor(root){
   if(key==='faq')field('category','分类');
   field('title','标题');
   if(key==='examples')field('summary','卡片摘要',true);
-  field('body',key==='install'?'说明':'正文 · 每段一行',true);
+  if(trial&&key==='faq')trial.mount({x,form,change,save});
+  else field('body',key==='install'?'说明':'正文 · 每段一行',true);
   if(x.kind==='table'){field('columns','表头（JSON）',true);field('rows','表格行（JSON）',true)}
   if(x.kind==='image'){field('image','配图地址');field('alt','图片说明')}
   if(key==='install'){
@@ -245,18 +248,20 @@ async function editor(root){
   }
   if(key==='faq'){
    field('url','跳转链接 · 留空打开站内详情',false,true);
-   field('cover','封面链接 · 默认取第一张图片或视频首帧',false,true);
-   x.media.forEach((m,i)=>{
-    field('url',(m.type==='video'?'视频':'图片')+' HTTPS 直链',false,false,m);
-    form.append(button('移除此素材',()=>{x.media.splice(i,1);change();show()}))
-   });
-   for(const type of ['image','video'])form.append(button(type==='video'?'＋ 视频':'＋ 图片',()=>{x.media.push({type,url:''});change();show()}))
+   if(!trial){
+    field('cover','封面链接 · 默认取第一张图片或视频首帧',false,true);
+    x.media.forEach((m,i)=>{
+     field('url',(m.type==='video'?'视频':'图片')+' HTTPS 直链',false,false,m);
+     form.append(button('移除此素材',()=>{x.media.splice(i,1);change();show()}))
+    });
+    for(const type of ['image','video'])form.append(button(type==='video'?'＋ 视频':'＋ 图片',()=>{x.media.push({type,url:''});change();show()}))
+   }
   }
   const actions=el('div','manage-actions');
   for(const delta of [-1,1])if(rows[index+delta])actions.append(button(delta===1?'下移':'上移',()=>{
    rows.splice(index,1);index+=delta;rows.splice(index,0,x);change();show()
   }));
-  if(rows.length>1)actions.append(button('删除',()=>{if(confirm('删除这条内容？发布后生效。')){rows.splice(index,1);index=Math.max(0,index-1);change();show()}}));
+  if(rows.length>1)actions.append(button('删除',()=>{if(confirm(trial?'从本地草稿中删除这条内容？':'删除这条内容？发布后生效。')){rows.splice(index,1);index=Math.max(0,index-1);change();show()}}));
   form.append(actions)
  }
  show()
@@ -269,11 +274,11 @@ if(admin||question){
   root.textContent=e.message;
   root.append(Object.assign(el('a','back','登录 FX'),{href:e.login||'https://fx.nioint.com/',rel:'noopener'}))
  });
- else if(location.hostname==='fx.nioint.com')request('faq').then(d=>{items=d.items||items}).catch(()=>{}).finally(()=>detail(root));
+ else if(trial||location.hostname==='fx.nioint.com')request('faq').then(d=>{items=d.items||items}).catch(()=>{}).finally(()=>detail(root));
  else detail(root)
 }else{
  render();
- if(location.hostname==='fx.nioint.com'){
+ if(trial||location.hostname==='fx.nioint.com'){
   for(const [key,apply] of Object.entries({faq:a=>{items=a;render()},examples:applyCases,install:applySteps})){
    request(key).then(d=>{if(d.items)apply(d.items)}).catch(()=>console.warn('使用站点内置内容',key))
   }

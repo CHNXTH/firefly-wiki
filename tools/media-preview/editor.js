@@ -1,0 +1,156 @@
+(()=>{
+ const node=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
+ const btn=(name,run)=>Object.assign(node('button',name),{type:'button',onclick:run});
+ const secure=url=>{try{return /^https:\/\//i.test(url)&&new URL(url).protocol==='https:'}catch{return false}};
+ const imageUrl=url=>secure(url)||/^media\/[a-f0-9-]{36}\.(png|jpg|gif|webp)$/.test(url);
+ function picture(url){
+  return Object.assign(node('img'),{src:url,alt:'正文插图'})
+ }
+ function anchor(url,label){
+  const a=node('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a
+ }
+ function movie(url){
+  const box=node('div','','movie');box.contentEditable='false';box.dataset.video=url;
+  if(/\.(mp4|webm|mov)([?#]|$)/i.test(url))box.append(Object.assign(node('video'),{src:url,controls:true,preload:'metadata',playsInline:true}));
+  box.append(anchor(url,'▶  打开视频 ↗'));return box
+ }
+ // Rebuild a known subset of formatting without trusting clipboard HTML or stored attributes.
+ function read(markup){
+  const source=document.createElement('template');source.innerHTML=markup;
+  const output=node('div','','fy-copy');
+  function visit(parent,n){
+   if(n.nodeType===3){parent.append(n.data);return}
+   if(n.nodeType!==1||['STYLE','SCRIPT','IFRAME','OBJECT','SVG'].includes(n.tagName))return;
+   if(secure(n.dataset.video)){parent.append(movie(n.dataset.video));return}
+   if(n.tagName==='IMG'){
+    const src=n.getAttribute('src');if(imageUrl(src))parent.append(picture(src));return
+   }
+   let dest=parent;
+   if(n.tagName==='A'&&secure(n.getAttribute('href')))dest=anchor(n.getAttribute('href'),'');
+   else if(['P','DIV','BR','UL','LI','OL','B','STRONG','H3','EM','I'].includes(n.tagName))dest=node(n.tagName);
+   else if(['bold','700'].includes(n.style.fontWeight))dest=node('strong');
+   if(dest!==parent)parent.append(dest);
+   for(const child of n.childNodes)visit(dest,child)
+  }
+  for(const n of source.content.childNodes)visit(output,n);
+  return output
+ }
+ async function data(key,doc){
+  return fetch('data/'+key,{method:doc?'POST':'GET',headers:{'x-wiki-trial':'1','Content-Type':'application/json'},body:doc?JSON.stringify(doc):undefined})
+ }
+ function mount({x,form,change,save}){
+  const shell=node('div','','writing'),tools=node('div','','write-tools'),body=node('div','','fy-copy'),help=node('small','可在光标处粘贴图片，视频请使用链接。'),cover=node('div','','cover-picker'),pick=node('input'),custom=node('input');
+  body.contentEditable='true';body.role='textbox';body.setAttribute('aria-label','正文');body.setAttribute('aria-multiline','true');
+  if(x.rich)body.append(...read(x.rich).childNodes);
+  else{
+   for(const line of x.body.split('\n'))body.append(node('p',line));
+   for(const m of x.media)body.append(m.type==='image'?picture(m.url):movie(m.url))
+  }
+  let range;
+  const remember=()=>{
+   const s=getSelection();
+   if(s.rangeCount&&body.contains(s.anchorNode)&&body.contains(s.focusNode))range=s.getRangeAt(0).cloneRange()
+  };
+  function restore(){
+   body.focus();
+   if(!range||!body.contains(range.commonAncestorContainer)){
+    range=document.createRange();range.selectNodeContents(body);range.collapse(false)
+   }
+   const s=getSelection();s.removeAllRanges();s.addRange(range)
+  }
+  function refresh(){
+   const first=x.media.find(m=>m.type==='image')?.url;
+   if(x.coverFromBody&&!x.media.some(m=>m.url===x.cover)){delete x.cover;delete x.coverFromBody}
+   const selected=x.cover||first;
+   cover.replaceChildren(node('strong',x.cover?'手动封面':'自动封面 · 正文首图'));
+   const choices=node('div','','cover-list');
+   for(const url of new Set([selected,...x.media.filter(m=>m.type==='image').map(m=>m.url)].filter(Boolean))){
+    const b=btn('',()=>{x.cover=url;x.coverFromBody=x.media.some(m=>m.url===url);refresh();change()});
+    b.append(picture(url));b.title='设为封面';b.setAttribute('aria-pressed',url===selected);choices.append(b)
+   }
+   if(!selected)choices.append(node('small','暂用默认插画'));
+   cover.append(choices,btn('上传封面',()=>custom.click()));
+   if(x.cover)cover.append(btn('恢复自动',()=>{delete x.cover;delete x.coverFromBody;refresh();change()}))
+  }
+  function sync(){
+   const clean=read(body.innerHTML);
+   x.rich=clean.innerHTML;x.body=body.innerText.trim();
+   x.media=Array.from(clean.querySelectorAll('img,[data-video]'),m=>m.dataset.video?{type:'video',url:m.dataset.video}:{type:'image',url:m.getAttribute('src')});
+   refresh();change();remember()
+  }
+  function insert(markup){
+   restore();document.execCommand('insertHTML',false,markup);sync()
+  }
+  function command(cmd){
+   remember();restore();document.execCommand(cmd,false);sync()
+  }
+  async function upload(files,isCover=false){
+   if(!files.length||save.disabled)return;
+   save.disabled=true;form.closest('.manage-grid').inert=true;
+   try{
+    const images=[];
+    for(const file of files){
+     if(!file.type.startsWith('image/'))throw Error('视频请使用视频链接');
+     if(file.size>15*1024*1024)throw Error('单张图片请控制在 15 MB 以内');
+     help.textContent='正在上传图片…';
+     const r=await fetch('upload',{method:'POST',headers:{'x-wiki-trial':'1'},body:file});
+     const result=await r.json();if(!r.ok)throw Error(result.error);
+     const img=picture(result.url);await img.decode();images.push(img)
+    }
+    form.closest('.manage-grid').inert=false;
+    if(isCover){x.cover=images[0].getAttribute('src');x.coverFromBody=false;refresh();change()}
+    else insert(images.map(i=>'<br>'+i.outerHTML+'<br>').join(''));
+    help.textContent='图片已上传到本机，保存草稿后生效。'
+   }catch(e){help.textContent=e.message}
+   finally{form.closest('.manage-grid').inert=false;save.disabled=false}
+  }
+  for(const input of [pick,custom]){
+   input.type='file';input.accept='image/jpeg,image/png,image/webp,image/gif';input.multiple=input===pick;input.hidden=true;
+   input.onchange=()=>{upload([...input.files],input===custom);input.value=''}
+  }
+  function link(video){
+   remember();
+   const label=range?.toString();
+   const url=prompt(video?'粘贴视频链接（HTTPS）':'粘贴跳转链接（HTTPS）')?.trim();
+   if(!url)return;
+   if(!secure(url)){help.textContent='请使用有效的 HTTPS 地址';return}
+   if(video)insert(movie(url).outerHTML+'<p><br></p>');
+   else if(label){restore();document.execCommand('createLink',false,url);sync()}
+   else{
+    const text=prompt('链接文字',new URL(url).hostname);if(text)insert(anchor(url,text).outerHTML)
+   }
+  }
+  tools.append(btn('加粗',()=>command('bold')),btn('链接 ↗',()=>link(false)),btn('• 列表',()=>command('insertUnorderedList')),btn('图片',()=>pick.click()),btn('视频链接',()=>link(true)),btn('撤销',()=>command('undo')));
+  tools.onmousedown=e=>{remember();e.preventDefault()};
+  body.addEventListener('click',e=>{
+   if(e.target.closest('a'))e.preventDefault()
+  });
+  body.oninput=sync;body.onkeyup=body.onmouseup=body.onblur=remember;
+  body.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();link(false)}};
+  body.onpaste=e=>{
+   e.preventDefault();remember();
+   const d=e.clipboardData;
+   if(d.files.length)return upload([...d.files]);
+   const html=d.getData('text/html');
+   if(html)insert(read(html).innerHTML);
+   else{restore();document.execCommand('insertText',false,d.getData('text/plain'));sync()}
+  };
+  body.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)upload([...e.dataTransfer.files])};
+  body.onclick=e=>{
+   const target=e.target.closest('img,.movie');
+   if(!target)return;
+   if(e.target.closest('a'))return;
+   const remove=btn('移除此素材',()=>{target.remove();sync();help.textContent='已移除'});
+   help.replaceChildren(remove)
+  };
+  const preview=btn('预览',()=>{
+   const modal=node('dialog','','draft-preview');
+   const close=btn('关闭',()=>modal.close());
+   modal.append(close,node('h2',x.title),read(body.innerHTML));form.closest('.manager').append(modal);
+   modal.onclose=()=>modal.remove();modal.showModal()
+  });
+  tools.append(preview);shell.append(tools,body);refresh();
+  form.append(node('strong','正文'),shell,help,cover,pick,custom)
+ }
+ window.wikiTrial={data,mount,read}
+})();
