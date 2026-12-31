@@ -829,3 +829,17 @@ body.subpage{overflow:auto;cursor:auto}
 .faq-sort-menu button:hover,.faq-sort-menu button:focus-visible{background:#e5e5f5}
 
 #faq .library-tools{position:relative;z-index:3}
+
+/* FAQ category management */
+.category-manager{margin:0 0 24px;padding:18px 22px;border:1px solid #dedfed;border-radius:20px;background:#f5f6fa}
+.category-manager summary{cursor:pointer;font-weight:700;color:var(--ink)}
+.category-help,.category-message{font-size:14px;color:var(--muted);margin:10px 0}
+.category-list{display:grid;gap:8px}
+.category-row,.category-add{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.category-row{padding:8px 0;border-bottom:1px solid #e1e3eb}
+.category-name{flex:1;min-width:130px;font-weight:500}
+.category-manager input,.category-manager select{min-width:0;max-width:240px;padding:9px 12px;border:1px solid #d8dbea;border-radius:12px;background:white;color:var(--ink);font:inherit}
+.category-manager button{padding:7px 12px;border-radius:16px;background:#e5e4fa;color:var(--ink);font:inherit;cursor:pointer}
+.category-manager button:disabled{opacity:.4;cursor:default}
+.category-add{margin-top:14px}
+.category-message:empty{display:none}

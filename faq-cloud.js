@@ -46,7 +46,16 @@
   const url=URL.createObjectURL(blob);
   files.set(url,{blob,name:crypto.randomUUID()+'.'+(blob===file?ext:'webp')});return url
  }
- async function publish(rows,previous,progress,notices=previous.notices||[]){
+ function categoriesFor(doc){
+  return [...new Set([...(doc.categories||[]),...(doc.items||[]).map(x=>x.category)].filter(Boolean))]
+ }
+ function validateCategories(categories,rows){
+  check(Array.isArray(categories)&&categories.every(n=>typeof n==='string'&&n.trim()===n&&n.length>0&&n.length<=24&&n!=='全部'),'分类名称须为 1–24 个字符，且不能为「全部」');
+  check(new Set(categories).size===categories.length,'分类名称不能重复');
+  check(rows.every(x=>categories.includes(x.category)),'每个问题都需要有效分类')
+ }
+ async function publish(rows,previous,progress,notices=previous.notices||[],categories=categoriesFor({...previous,items:rows})){
+  validateCategories(categories,rows);
   for(const [i,x] of rows.entries()){
    check(x.title.trim()&&x.category&&(x.body.trim()||x.media.length||x.url),'请补全第 '+(i+1)+' 条问题');
    if(x.url)check(/^https:\/\/[^\s]+$/i.test(x.url)&&new URL(x.url).hostname,'请检查第 '+(i+1)+' 条链接')
@@ -67,7 +76,7 @@
    if(!json.includes(url)&&!JSON.stringify(notices).includes(url))continue;
    batch.set(name,blob);json=json.replaceAll(url,prefix+name)
   }
-  const doc={version:previous.version+1,revision:version,items:JSON.parse(json)};
+  const doc={version:previous.version+1,revision:version,items:JSON.parse(json),categories:[...categories]};
   let noticeJSON=JSON.stringify(notices);
   for(const [url,{name}] of files)noticeJSON=noticeJSON.replaceAll(url,prefix+name);
   doc.notices=JSON.parse(noticeJSON);
@@ -105,5 +114,5 @@
   }
   throw Error('FX 已切换，最新内容待刷新，请勿重复发布')
  }
- window.faqCloud={load,publish,stage,authorize:async()=>check((await api('current-user')).username===owner,'仅限本人管理'),has:url=>files.has(url)}
+ window.faqCloud={load,publish,stage,categoriesFor,validateCategories,authorize:async()=>check((await api('current-user')).username===owner,'仅限本人管理'),has:url=>files.has(url)}
 })();

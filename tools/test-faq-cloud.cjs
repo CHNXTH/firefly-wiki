@@ -12,7 +12,10 @@ function fixture(user='travis.xie'){
    if(url.startsWith('https://storage.test/')){
     store.set(url.split('/').pop(),opt.body);return new Response('')
    }
-   if(url.includes('faq.json?'))return new Response(store.get('faq.json'));
+   if(url.includes('faq.json?')){
+    if(!store.has('faq.json'))return Response.json({version:2,revision:'old',items:[]});
+    return new Response(store.get('faq.json'))
+   }
    const path=url.split('/api/agent-pages/')[1],body=JSON.parse(opt.body||'{}');
    const result={
     'current-user':{username:user},detail:{subjectKey:'travis.xie',pageKey:'firefly-wiki-library',status:'active',currentVersion},
@@ -59,4 +62,23 @@ test('FAQ publishing preserves existing notices',async()=>{
  const f=fixture(),notice={id:'one',title:'公告',body:'说明',media:[]};
  const d=await f.cloud.publish([await article(f.cloud)],{...prev,notices:[notice]},()=>{});
  assert.equal(d.notices[0].title,'公告');
+});
+
+test('categories retain order and empty categories across publishing',async()=>{
+ const f=fixture(),x=await article(f.cloud);x.id='one';
+ const d=await f.cloud.publish([x],prev,()=>{},[],['空分类','快速入门']);
+ assert.deepEqual([...d.categories],['空分类','快速入门']);
+ assert.deepEqual([...f.cloud.categoriesFor(d)],['空分类','快速入门']);
+});
+test('invalid and orphan categories are rejected before publishing',async()=>{
+ for(const categories of [['全部'],['快速入门','快速入门'],['其他']]){
+  const f=fixture(),x=await article(f.cloud);
+  await assert.rejects(f.cloud.publish([x],prev,()=>{},[],categories));
+  assert.equal(f.live(),'old');
+ }
+});
+test('notice publishing keeps configured categories',async()=>{
+ const f=fixture(),x=await article(f.cloud);
+ const d=await f.cloud.publish([x],{...prev,categories:['空分类','快速入门']},()=>{},[{title:'公告',body:'正文'}]);
+ assert.deepEqual([...d.categories],['空分类','快速入门']);
 });

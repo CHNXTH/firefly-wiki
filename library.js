@@ -141,6 +141,7 @@ function visual(x){
 }
 const desktop=matchMedia('(min-width:901px)');
 const pageSize=()=>desktop.matches?8:6;
+let categories=faqCloud.categoriesFor({items:defaults.faq});
 let faqRevision='',items=defaults.faq,limit=pageSize(),topic='全部',sort='default',counts={},viewsReady=false;
 const viewRequest=async(path,body,keepalive=false)=>{
  const r=await fetch(endpoint+'views'+path,{credentials:'include',keepalive,headers:{'x-fx-fn':'2',...(body?{'Content-Type':'application/json'}:{})},method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(12000)});
@@ -195,7 +196,7 @@ const sizing=new ResizeObserver(entries=>{
 });
 function render(){
  sizing.disconnect();
- const topics=['全部',...new Set(items.map(x=>x.category))];
+ const topics=['全部',...categories];
  if(!topics.includes(topic))topic='全部';
  $('#topics').replaceChildren(...topics.map(name=>{
   const b=button(name,()=>{topic=name;limit=pageSize();render()});
@@ -247,32 +248,89 @@ async function editor(root){
   try{await viewRequest('/catalog',{ids:data.items.map(x=>x.id)})}catch{console.warn('浏览量目录同步失败')}
  }
  let rows=data.items||structuredClone(defaults[key]),index=0,dirty=false;
+ let categoryNames=key==='faq'?faqCloud.categoriesFor({...data,items:rows}):[];
  document.title='内容管理 · firefly Wiki';
  const nav=el('div','manage-nav'),list=el('div','manage-list'),form=el('form','manage-form'),grid=el('div','manage-grid');
  const state=el('span','','版本 '+data.version);
  state.role='status';
  const save=button(trial?'保存草稿':'发布修改',async()=>{
+  if(key==='faq'&&!categoryNames.length&&rows.length)return;
   if(!form.reportValidity()||!trial&&!confirm('发布「'+names[key]+'」的全部修改？'))return;
-  save.disabled=true;grid.inert=true;state.textContent=trial?'保存中…':'正在发布…';
+  save.disabled=true;grid.inert=true;categoryPanel.inert=true;state.textContent=trial?'保存中…':'正在发布…';
   try{
    const saved=key==='notices'
     ?await faqCloud.publish(data.faqItems,data,t=>state.textContent,rows)
     :key==='faq'&&!trial
-    ?await faqCloud.publish(rows,data,t=>state.textContent=t)
-    :await request(key,{items:rows,version:data.version});
+    ?await faqCloud.publish(rows,data,t=>state.textContent=t,data.notices||[],categoryNames)
+    :await request(key,{items:rows,version:data.version,...(key==='faq'?{categories:categoryNames}:{})});
    if(saved.revision){
     if(key==='faq'){try{await viewRequest('/catalog',{ids:saved.items.map(x=>x.id)})}catch{state.textContent='内容已发布，浏览量目录同步失败，请重新打开后台重试';data.revision=saved.revision;rows=saved.items;dirty=false;show();return}}
     data.revision=saved.revision;rows=key==='notices'?saved.notices:saved.items;show()}
+   if(key==='faq'&&saved.categories)categoryNames=saved.categories;
    data.version=saved.version;dirty=false;state.textContent=(trial?'草稿已保存 · 版本 ':'已发布 · 版本 ')+saved.version
   }catch(e){state.textContent=e.message}
-  finally{grid.inert=false;save.disabled=false}
+  finally{grid.inert=false;categoryPanel.inert=false;save.disabled=false}
  },'pill navy');
  function change(){dirty=true;state.textContent=trial?'草稿未保存':'有未发布的修改'}
  window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
  for(const [id,name] of Object.entries(names))nav.append(Object.assign(el('a',id===key?'selected':'',name),{href:'?admin&section='+id}));
  nav.append(state,save);
+ const categoryPanel=el('details','category-manager');
+ if(key==='faq'){
+  categoryPanel.append(el('summary','','分类管理'),el('p','category-help','调整分类后点击「发布修改」，前台筛选将按此顺序显示。'));
+  const categoryList=el('div','category-list'),addRow=el('div','category-add'),newName=Object.assign(el('input'),{placeholder:'输入新分类名称',maxLength:24});
+  newName.setAttribute('aria-label','新分类名称');
+  const message=el('p','category-message');message.role='status';
+  const valid=(name,old)=>name&&name!=='全部'&&name.length<=24&&!categoryNames.some(n=>n===name&&n!==old);
+  function drawCategories(){
+   categoryList.replaceChildren(...categoryNames.map((name,i)=>{
+    const line=el('div','category-row'),label=el('span','category-name',name+' · '+rows.filter(x=>x.category===name).length+' 个问题');
+    const edit=button('修改',()=>{
+     const input=Object.assign(el('input'),{value:name,maxLength:24});
+     input.setAttribute('aria-label','修改分类名称');
+     const finish=()=>{
+      const next=input.value.trim();
+      if(!valid(next,name)){message.textContent='请输入不重复的分类名称，且不能使用「全部」。';return}
+      if(next!==name){categoryNames[i]=next;rows.forEach(x=>{if(x.category===name)x.category=next});change()}
+      message.textContent='';drawCategories();show()
+     };
+     line.replaceChildren(input,button('保存名称',finish),button('取消',drawCategories));
+     input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish()}};
+     input.focus();input.select()
+    });
+    const move=delta=>{
+     const j=i+delta;if(j<0||j>=categoryNames.length)return;
+     [categoryNames[i],categoryNames[j]]=[categoryNames[j],categoryNames[i]];
+     change();drawCategories()
+    };
+    const up=button('上移',()=>move(-1)),down=button('下移',()=>move(1));
+    up.disabled=i===0;down.disabled=i===categoryNames.length-1;
+    const remove=button('删除',()=>{
+     const used=rows.filter(x=>x.category===name).length,others=categoryNames.filter(n=>n!==name);
+     if(used&&!others.length){message.textContent='请先新增其他分类，用于迁移已有问题。';return}
+     const target=el('select');target.setAttribute('aria-label','迁移至分类');
+     others.forEach(n=>target.append(Object.assign(el('option','',n),{value:n})));
+     const finish=()=>{
+      if(used)rows.forEach(x=>{if(x.category===name)x.category=target.value});
+      categoryNames.splice(i,1);change();message.textContent='';drawCategories();show()
+     };
+     line.replaceChildren(el('span','category-name',used?'将 '+used+' 个问题迁移至':'删除此分类？'));
+     if(used)line.append(target);
+     line.append(button('确认删除',finish),button('取消',drawCategories));target.focus()
+    });
+    line.append(label,up,down,edit,remove);return line
+   }))
+  }
+  const add=()=>{
+   const name=newName.value.trim();
+   if(!valid(name)){message.textContent='请输入不重复的分类名称，且不能使用「全部」。';return}
+   categoryNames.push(name);newName.value='';message.textContent='';change();drawCategories();show()
+  };
+  newName.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
+  addRow.append(newName,button('新增分类',add));categoryPanel.append(categoryList,addRow,message);drawCategories()
+ }
  grid.append(list,form);
- root.replaceChildren(Object.assign(el('a','back','←  firefly Wiki'),{href:'?view=home'}),el('h1','',trial?'内容管理 · 本地试用':'内容管理'),nav,grid);
+ root.replaceChildren(Object.assign(el('a','back','←  firefly Wiki'),{href:'?view=home'}),el('h1','',trial?'内容管理 · 本地试用':'内容管理'),nav,...(key==='faq'?[categoryPanel]:[]),grid);
  form.onsubmit=e=>e.preventDefault();
  function show(){
   const x=rows[index];
@@ -336,7 +394,7 @@ async function editor(root){
   if(key==='faq'){
    const group=el('fieldset','faq-category');
    group.append(el('legend','','分类'));
-   for(const name of new Set([...fallbackFAQ,...rows].map(item=>item.category))){
+   for(const name of categoryNames){
     const label=el('label'),radio=Object.assign(el('input'),{type:'radio',name:'category',value:name,checked:name===x.category});
     radio.onchange=()=>{x.category=name;change();menu()};
     label.append(radio,name);group.append(label)
@@ -380,7 +438,7 @@ if(admin||question){
  render();
  if(trial||location.hostname==='fx.nioint.com'){
   for(const [key,apply] of Object.entries({faq:a=>{items=a;render();loadViews()},examples:applyCases,install:applySteps})){
-   request(key).then(d=>{if(key==='faq')faqRevision=(d.revision||'').slice(0,14);if(d.items)apply(d.items)}).catch(()=>console.warn('使用站点内置内容',key))
+   request(key).then(d=>{if(key==='faq'){faqRevision=(d.revision||'').slice(0,14);categories=faqCloud.categoriesFor(d)}if(d.items)apply(d.items)}).catch(()=>console.warn('使用站点内置内容',key))
   }
  }
 }
