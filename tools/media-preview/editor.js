@@ -39,7 +39,7 @@
  async function data(key,doc){
   return fetch('data/'+key,{method:doc?'POST':'GET',headers:{'x-wiki-trial':'1','Content-Type':'application/json'},body:doc?JSON.stringify(doc):undefined})
  }
- function mount({x,form,change,save}){
+ function mount({x,form,change,save,noCover=false}){
   const shell=node('div','','writing'),tools=node('div','','write-tools'),body=node('div','','fy-copy'),help=node('small','可在光标处粘贴图片，视频请使用链接。'),cover=node('div','','cover-picker'),pick=node('input'),custom=node('input');
   body.contentEditable='true';body.role='textbox';body.setAttribute('aria-label','正文');body.setAttribute('aria-multiline','true');
   if(x.rich)body.append(...read(x.rich).childNodes);
@@ -75,7 +75,7 @@
   }
   function sync(){
    const clean=read(body.innerHTML);
-   x.rich=clean.innerHTML;x.body=body.innerText.trim();
+   x.rich=clean.innerHTML;x.body=body.innerText.trim()|| (clean.querySelector('img,[data-video]')?'媒体内容':'');
    x.media=Array.from(clean.querySelectorAll('img,[data-video]'),m=>m.dataset.video?{type:'video',url:m.dataset.video}:{type:'image',url:m.getAttribute('src')});
    refresh();change();remember()
   }
@@ -160,7 +160,15 @@
    modal.onclose=()=>modal.remove();modal.showModal()
   });
   tools.append(preview);shell.append(tools,body);refresh();
-  form.append(node('strong','正文'),shell,help,cover,pick,custom)
+  form.append(node('strong','正文'),shell,help,...(noCover?[]:[cover]),pick,custom)
  }
- window.wikiEditor={data,mount,read}
+ function detailContent(root,x){
+  if(x.rich){root.append(read(x.rich));return}
+  for(const line of (x.body||'').split('\n'))root.append(node('p',line));
+  for(const m of x.media||[]){
+   if(m.type==='image'&&imageUrl(m.url))root.append(picture(m.url));
+   else if(m.type==='video'&&secure(m.url))root.append(movie(m.url))
+  }
+ }
+ window.wikiEditor={data,mount,read,detailContent}
 })();

@@ -46,7 +46,7 @@
   const url=URL.createObjectURL(blob);
   files.set(url,{blob,name:crypto.randomUUID()+'.'+(blob===file?ext:'webp')});return url
  }
- async function publish(rows,previous,progress){
+ async function publish(rows,previous,progress,notices=previous.notices||[]){
   for(const [i,x] of rows.entries()){
    check(x.title.trim()&&x.category&&(x.body.trim()||x.media.length||x.url),'请补全第 '+(i+1)+' 条问题');
    if(x.url)check(/^https:\/\/[^\s]+$/i.test(x.url)&&new URL(x.url).hostname,'请检查第 '+(i+1)+' 条链接')
@@ -59,13 +59,20 @@
   const prefix=base+'revision/'+version+'/';
   const batch=new Map([['index.html',new Blob(['<!doctype html><title>firefly Wiki</title>'],{type:'text/html'})]]);
   let json=JSON.stringify(rows);
+  notices=JSON.parse(JSON.stringify(notices));
   for(const [url,{blob,name}] of files){
-   if(!json.includes(url))continue;
+   if(!json.includes(url)&&!JSON.stringify(notices).includes(url))continue;
    batch.set(name,blob);json=json.replaceAll(url,prefix+name)
   }
   const doc={version:previous.version+1,revision:version,items:JSON.parse(json)};
+  let noticeJSON=JSON.stringify(notices);
+  for(const [url,{name}] of files)noticeJSON=noticeJSON.replaceAll(url,prefix+name);
+  doc.notices=JSON.parse(noticeJSON);
+  for(const x of doc.notices){
+   check(x.title?.trim()&&x.body?.trim(),'请填写公告标题和正文');
+  }
   for(const x of doc.items){
-   for(const src of [x.cover,...x.media.filter(m=>m.type==='image').map(m=>m.url)].filter(Boolean))
+   for(const src of [x.cover,...(x.media||[]).filter(m=>m.type==='image').map(m=>m.url)].filter(Boolean))
     check(src.startsWith(base+'revision/'),'请用本地文件或截图重新插入外部图片');
    check(!/(?:src|href)="(?:blob:|data:|file:|media\/)/i.test(x.rich||''),'有未上传的图片')
   }
@@ -82,7 +89,7 @@
   await api('publish/commit',{pageKey,version,indexFile:'index.html',fileCount:batch.size,totalSize,filePaths:[...batch.keys()]});
   progress('核对云端内容…');
   check(JSON.stringify(await load(version))===JSON.stringify(doc),'云端正文校验失败');
-  const sources=new Set(doc.items.flatMap(x=>[x.cover,...x.media.filter(m=>m.type==='image').map(m=>m.url)]).filter(Boolean));
+  const sources=new Set([...doc.items,...doc.notices].flatMap(x=>[x.cover,...(x.media||[]).filter(m=>m.type==='image').map(m=>m.url)]).filter(Boolean));
   for(const src of sources){
    const image=new Image();image.src=src;
    await image.decode().catch(()=>{throw Error('图片不可读取，未切换版本')})
@@ -95,5 +102,5 @@
   }
   throw Error('FX 已切换，最新内容待刷新，请勿重复发布')
  }
- window.faqCloud={load,publish,stage,has:url=>files.has(url)}
+ window.faqCloud={load,publish,stage,authorize:async()=>check((await api('current-user')).username===owner,'仅限本人管理'),has:url=>files.has(url)}
 })();

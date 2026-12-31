@@ -67,7 +67,7 @@ def main():
  base,packs=read_release(src['version'])
  print(base,packs[0][0],flush=True)
  site=tmp/'source';site.mkdir()
- files=set(live['filePaths']) | {'library.js','faq-cloud.js','tools/media-preview/editor.css','tools/media-preview/editor.js'}
+ files=set(live['filePaths']) | {'library.js','faq-cloud.js','notices.js','notices.css','tools/media-preview/editor.css','tools/media-preview/editor.js'}
  for f in sorted(files):
   x=root/f
   check(not Path(f).is_absolute() and '..' not in Path(f).parts and x.resolve()==x and x.is_file(),'Check missing or invalid site file '+f)
@@ -87,7 +87,7 @@ def main():
  m=rec['manifest'];v=m['revision'];url=host+intro+'/revision/'+v+'/'
  check(m['page']==intro and m['fileCount']==len(files) and rec['access']['revisionUrl']==url,'Check FX receipt')
  def verify(u):
-  for f in ['index.html','app.js','style.css','library.js','faq-cloud.js','tools/media-preview/editor.css','tools/media-preview/editor.js','cases.js','assets/firefly.png']:
+  for f in ['index.html','app.js','style.css','library.js','faq-cloud.js','notices.js','notices.css','tools/media-preview/editor.css','tools/media-preview/editor.js','cases.js','assets/firefly.png']:
    check(get(u+('' if f=='index.html' else f))==(site/f).read_bytes(),'FX mismatch '+f)
  verify(url);guard()
  fx(out,'release','select','--revision',v,'--for-sure')

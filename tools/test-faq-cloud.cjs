@@ -45,3 +45,18 @@ test('non-owner, stale version and unreadable images cannot change the release',
   assert.equal(f.live(),'old')
  }
 });
+test('notice publishing retains FAQ and uploads notice images',async()=>{
+ const f=fixture(),faq=await article(f.cloud);
+ const src=await f.cloud.stage(new Blob([fs.readFileSync(require.resolve('../assets/firefly.png'))],{type:'image/png'}));
+ const notice={id:'release-1',title:'更新公告',body:'更新说明',rich:'<p>更新说明</p><img src="'+src+'">',media:[{type:'image',url:src}]};
+ const d=await f.cloud.publish([faq],prev,()=>{},[notice]);
+ assert.equal(d.items[0].title,'图文');
+ assert.equal(d.notices[0].id,'release-1');
+ assert.match(d.notices[0].media[0].url,/revision\//);
+ assert.ok(d.notices[0].rich.includes(d.notices[0].media[0].url));
+});
+test('FAQ publishing preserves existing notices',async()=>{
+ const f=fixture(),notice={id:'one',title:'公告',body:'说明',media:[]};
+ const d=await f.cloud.publish([await article(f.cloud)],{...prev,notices:[notice]},()=>{});
+ assert.equal(d.notices[0].title,'公告');
+});

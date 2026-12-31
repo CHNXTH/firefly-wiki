@@ -65,6 +65,11 @@ const defaults={
  })]
 };
 async function request(key,payload){
+ if(key==='notices'&&admin){
+  await faqCloud.authorize();
+  const doc=await faqCloud.load();
+  return {...doc,faqItems:doc.items,items:doc.notices||[]}
+ }
  if(!trial&&key==='faq'&&!admin)return faqCloud.load();
  const res=trial?await trial.data(key,payload):await fetch(endpoint+(admin?'admin/':'read/')+key,{
   credentials:'include',headers:{'x-fx-fn':'2',...(payload?{'Content-Type':'application/json'}:{})},
@@ -173,20 +178,12 @@ function detail(root){
  document.title=x.title+' · firefly Wiki';
  root.append(el('small','',x.category),el('h1','',x.title));
  if(x.url)root.append(Object.assign(el('a','textlink','查看原文 ↗'),{href:x.url}));
- if(x.rich)root.append(wikiEditor.read(x.rich));
- else for(const t of x.body.split('\n'))root.append(answerParagraph(t));
- if(!x.rich)for(const m of x.media){
-  const media=el(m.type==='video'?'video':'img');
-  media.controls=true;media.playsInline=true;media.preload='metadata';media.src=m.url;
-  if(m.type==='image')media.alt=x.title;
-  if(m.type==='video'&&x.cover)media.poster=x.cover;
-  root.append(media)
- }
+ wikiEditor.detailContent(root,x);
  const next=items[(items.indexOf(x)+1)%items.length];
  if(next!==x)root.append(Object.assign(el('a','following','下一个问题　'+next.title+' →'),{href:next.url||'?question='+next.id}))
 }
 async function editor(root){
- const names={faq:'常见问题',examples:'使用技巧',install:'安装方法'};
+ const names={faq:'常见问题',examples:'使用技巧',install:'安装方法',notices:'更新公告'};
  const key=Object.hasOwn(names,params.get('section'))?params.get('section'):'faq';
  const data=await request(key);
  let rows=data.items||structuredClone(defaults[key]),index=0,dirty=false;
@@ -198,10 +195,12 @@ async function editor(root){
   if(!form.reportValidity()||!trial&&!confirm('发布「'+names[key]+'」的全部修改？'))return;
   save.disabled=true;grid.inert=true;state.textContent=trial?'保存中…':'正在发布…';
   try{
-   const saved=key==='faq'&&!trial
+   const saved=key==='notices'
+    ?await faqCloud.publish(data.faqItems,data,t=>state.textContent,rows)
+    :key==='faq'&&!trial
     ?await faqCloud.publish(rows,data,t=>state.textContent=t)
     :await request(key,{items:rows,version:data.version});
-   if(saved.revision){data.revision=saved.revision;rows=saved.items;show()}
+   if(saved.revision){data.revision=saved.revision;rows=key==='notices'?saved.notices:saved.items;show()}
    data.version=saved.version;dirty=false;state.textContent=(trial?'草稿已保存 · 版本 ':'已发布 · 版本 ')+saved.version
   }catch(e){state.textContent=e.message}
   finally{grid.inert=false;save.disabled=false}
@@ -215,10 +214,11 @@ async function editor(root){
  form.onsubmit=e=>e.preventDefault();
  function show(){
   const x=rows[index];
+  if(!x){list.replaceChildren(button('＋ 新增公告',()=>{rows.push({id:crypto.randomUUID(),title:'',body:'',media:[],date:new Date().toISOString()});change();show()}));form.replaceChildren();return}
   function menu(){
    list.replaceChildren(...rows.map((v,i)=>{
     const select=button((v.department||v.category||'')+'  '+(v.title||'未命名'),()=>{index=i;show()},index===i?'selected':'');
-    if(key!=='faq')return select;
+    if(!['faq','notices'].includes(key))return select;
     const line=el('div','sort-row'),handle=button('⠿',()=>{},'grip');
     handle.title='拖动排序，或按 ↑ ↓ 移动';
     handle.setAttribute('aria-label','调整顺序 '+v.title);
@@ -250,8 +250,8 @@ async function editor(root){
     };
     line.append(handle,select);return line
    }));
-   if(key!=='install')list.append(button('＋ 新增'+(key==='faq'?'问题':'案例'),()=>{
-    rows.push(key==='faq'?{id:crypto.randomUUID(),category:x.category,title:'',body:'',media:[]}:{department:x.department,question:'',title:'',summary:'',body:[]});
+   if(key!=='install')list.append(button('＋ 新增'+(key==='faq'?'问题':key==='notices'?'公告':'案例'),()=>{
+    rows.push(key==='notices'?{id:crypto.randomUUID(),title:'',body:'',media:[],date:new Date().toISOString()}:key==='faq'?{id:crypto.randomUUID(),category:x.category,title:'',body:'',media:[]}:{department:x.department,question:'',title:'',summary:'',body:[]});
     index=rows.length-1;change();show()
    }))
   }
@@ -283,7 +283,7 @@ async function editor(root){
   }
   field('title','标题');
   if(key==='examples')field('summary','卡片摘要',true);
-  if(key==='faq')wikiEditor.mount({x,form,change,save});
+  if(['faq','notices'].includes(key))wikiEditor.mount({x,form,change,save,noCover:key==='notices'});
   else field('body',key==='install'?'说明':'正文 · 每段一行',true);
   if(x.kind==='table'){field('columns','表头（JSON）',true);field('rows','表格行（JSON）',true)}
   if(x.kind==='image'){field('image','配图地址');field('alt','图片说明')}
@@ -299,7 +299,7 @@ async function editor(root){
   for(const delta of [-1,1])if(rows[index+delta])actions.append(button(delta===1?'下移':'上移',()=>{
    rows.splice(index,1);index+=delta;rows.splice(index,0,x);change();show()
   }));
-  if(rows.length>1)actions.append(button('删除',()=>{if(confirm(trial?'从本地草稿中删除这条内容？':'删除这条内容？发布后生效。')){rows.splice(index,1);index=Math.max(0,index-1);change();show()}}));
+  if(rows.length>1||key==='notices')actions.append(button('删除',()=>{if(confirm(trial?'从本地草稿中删除这条内容？':'删除这条内容？发布后生效。')){rows.splice(index,1);index=Math.max(0,index-1);change();show()}}));
   form.append(actions)
  }
  show()
