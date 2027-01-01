@@ -77,6 +77,8 @@ for(const [id,label] of [['community','飞书群'],['guide','使用指南']]){
 }
 bindText('home','title','首屏标题',$('.intro h1'));
 bindText('home','line','副标题',$('.intro p'));
+bindText('home','web','网页版按钮文案',$('.web-entry'));
+bindLink('home','webURL','网页版跳转链接',$('.web-entry'));
 const setupURL=skillBase+'ks-firefly-wiki-setup.json';
 const tokens=[['{{安装包}}',setupURL],['{{安装校验值}}',setupHash],['{{Reader校验值}}',readerHash],['{{Reader包}}',skillBase+'ks-firefly-wiki-reader.json']];
 function expand(v){for(const [tag,value] of tokens)v=v.replaceAll(tag,value);return v}
@@ -119,8 +121,6 @@ for(const [id,title] of storyParts)setting('about',id,title,'',v=>{
 bindLink('about','center','检索流程图 · NIO 知识中心',$('.cloud-flow a'));
 bindText('about','more','了解更多按钮',$('#about .textlink'));
 bindLink('about','moreURL','了解更多链接',$('#about .textlink'));
-bindText('about','web','网页版按钮（首屏）',$('.web-entry'));
-bindLink('about','webURL','网页版跳转链接',$('.web-entry'));
 bindText('assistant','name','助手名称',$('.askBar strong'));
 setting('assistant','entry','入口文案（留空仅显示图标）','',v=>{
  const trigger=$('#wikiAsk');
@@ -140,7 +140,13 @@ function prepareFooter(){
  }
 }
 prepareFooter();
+function migrateWebEntry(settings={}){
+ const {web,webURL,...about}=settings.about||{};
+ if(web===undefined&&webURL===undefined)return settings;
+ return {...settings,about,home:{web,webURL,...settings.home}}
+}
 function applySettings(settings={}){
+ settings=migrateWebEntry(settings);
  for(const [key,fields] of Object.entries(sectionsConfig)){
   for(const field of fields){
    if(field.kind==='rich')continue;
@@ -167,7 +173,8 @@ function applySettings(settings={}){
  prepareFooter()
 }
 async function settingsEditor(key,nav,route,loading,data){
- const form=el('form','site-fields'),saved=data.settings?.[key]||{};
+ data.settings=migrateWebEntry(data.settings);
+ const form=el('form','site-fields'),saved=data.settings[key]||{};
  const state=el('span','','版本 '+data.version);state.role='status';
  const save=button('发布修改',()=>form.requestSubmit(),'pill navy');
  nav.append(state,save);
