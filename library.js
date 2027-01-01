@@ -93,16 +93,30 @@ for(const key of ['setup','update']){
 }
 bindText('about','label','模块标签',$('#about .tag'));
 bindText('about','title','模块标题',$('#about h2'));
-all('#about .story p,#about .story h3,#about .principle').forEach((p,i)=>{
- const a=p.querySelector('a'),title=p.matches('h3')?'小标题':'段落 '+(i+1);
- if(!a)return bindText('about','story'+i,title,p,'paragraph');
- const marker='【'+a.textContent.trim()+'】';
- setting('about','story'+i,title+' · 保留 '+marker,p.textContent.replace(a.textContent,marker),v=>{
-  const [first,last]=v.split(marker);p.replaceChildren(first,a,last)
- },'paragraph');
- sectionsConfig.about.at(-1).marker=marker
-});
-bindLink('about','center','NIO 知识中心',$('#knowledge-center'));
+// Rebuild old paragraph settings in a detached copy before the first rich edit.
+const storyTemplate=$('#about').cloneNode(true);
+const storyParts=[['origin','开篇正文'],['evolution','发展历程'],['principle','结尾说明']];
+function storyHTML(saved,id){
+ if(typeof saved[id]==='string')return saved[id];
+ const copy=storyTemplate.cloneNode(true);
+ if(validHTTPS(saved.center))copy.querySelector('#knowledge-center').href=saved.center;
+ copy.querySelectorAll('.story p,.story h3,.principle').forEach((p,i)=>{
+  const v=saved['story'+i];if(typeof v!=='string')return;
+  const a=p.querySelector('a');
+  if(!a){p.textContent=v;return}
+  const parts=v.split('【'+a.textContent.trim()+'】');
+  if(parts.length===2)p.replaceChildren(parts[0],a,parts[1])
+ });
+ return wikiEditor.read(copy.querySelector('.'+id).innerHTML,true).innerHTML
+}
+for(const [id,title] of storyParts)setting('about',id,title,'',v=>{
+ const target=$('#about .'+id);
+ const clean=wikiEditor.read(v,true);
+ for(const a of clean.querySelectorAll('a'))a.className='source-link';
+ target.replaceChildren(...clean.childNodes);
+ for(const child of target.children)entrances.observe(child)
+},'rich');
+bindLink('about','center','检索流程图 · NIO 知识中心',$('.cloud-flow a'));
 bindText('about','more','了解更多按钮',$('#about .textlink'));
 bindLink('about','moreURL','了解更多链接',$('#about .textlink'));
 bindText('about','web','网页版按钮（首屏）',$('.web-entry'));
@@ -119,18 +133,28 @@ bindLink('assistant','url','内嵌网站及新窗口链接',$('.askBar a'));
 bindText('footer','brand','页脚品牌',$('.footer-inner .brand'));
 bindText('footer','tagline','页脚说明',$('.footer-inner p'));
 const initialLinks=Array.from(all('.footer-inner nav a'),a=>({title:a.textContent.trim(),href:a.getAttribute('href')}));
+function prepareFooter(){
+ for(const a of all('.footer-inner nav a')){
+  if(a.hasAttribute('data-label'))continue;
+  a.dataset.label=a.textContent.trim();a.replaceChildren(el('span','',a.dataset.label))
+ }
+}
+prepareFooter();
 function applySettings(settings={}){
  for(const [key,fields] of Object.entries(sectionsConfig)){
   for(const field of fields){
+   if(field.kind==='rich')continue;
    if(key==='home'&&field.id.startsWith('package')&&settings.home?.release!==skillBase)continue;
    const value=settings[key]?.[field.id];
    if(typeof value!=='string'||!value.trim())continue;
    const v=key==='home'?expand(value):value;
-   if(field.kind==='url'&&!validHTTPS(v)||field.marker&&v.split(field.marker).length!==2)continue;
+   if(field.kind==='url'&&!validHTTPS(v))continue;
    field.apply(v)
   }
  }
- $('.cloud-flow a').href=$('#knowledge-center').href;
+ if(settings.about){
+  for(const field of sectionsConfig.about.filter(f=>f.kind==='rich'))field.apply(storyHTML(settings.about,field.id))
+ }
  $('#wikiChat').setAttribute('aria-label',$('.askBar strong').textContent);
  const frame=$('#wikiChat iframe');frame.title=$('.askBar strong').textContent;
  if(frame.hasAttribute('src')&&frame.src!==$('.askBar a').href)frame.src=$('.askBar a').href;
@@ -140,6 +164,7 @@ function applySettings(settings={}){
   if(!anchors.includes(l.href)){a.target='_blank';a.rel='noopener noreferrer'}
   return a
  }))
+ prepareFooter()
 }
 async function settingsEditor(key,nav,route,loading,data){
  const form=el('form','site-fields'),saved=data.settings?.[key]||{};
@@ -163,6 +188,12 @@ async function settingsEditor(key,nav,route,loading,data){
  }
  if(key==='home')form.append(el('p','section-help','安装与更新指令共用当前固定版本。请保留版本链接和校验值，升级时会自动同步。下载链接支持同一版本的 ZIP 或 JSON。'));
  for(const field of sectionsConfig[key]){
+  if(field.kind==='rich'){
+   const wrap=el('div','story-edit');
+   const x={title:field.title,body:'',media:[],rich:storyHTML(saved,field.id)};
+   wikiEditor.mount({x,form:wrap,change:changed,save,noCover:true,textOnly:true});
+   controls.set(field.id,wrap.querySelector('[contenteditable]'));form.append(wrap);continue
+  }
   const value=key==='home'&&field.id.startsWith('package')&&saved.release!==skillBase?field.value:saved[field.id]??field.value;
   const {label,box}=input(field.title,key==='home'?expand(value):value,field.kind);
   controls.set(field.id,box);form.append(label)
@@ -192,8 +223,13 @@ async function settingsEditor(key,nav,route,loading,data){
   try{
    const next={};
    for(const field of sectionsConfig[key]){
+    if(field.kind==='rich'){
+     const body=controls.get(field.id),clean=wikiEditor.read(body.innerHTML,true);
+     if(!clean.textContent.trim()){body.focus();throw Error('请填写'+field.title)}
+     next[field.id]=clean.innerHTML;continue
+    }
     const v=controls.get(field.id).value.trim();
-    if((!v&&field.kind!=='optional')||field.kind==='url'&&!validHTTPS(v)||field.marker&&v.split(field.marker).length!==2){
+    if((!v&&field.kind!=='optional')||field.kind==='url'&&!validHTTPS(v)){
      controls.get(field.id).focus();throw Error('请检查'+field.title)
     }
     if(field.kind==='command'&&(!v.includes(setupURL)||!v.includes(setupHash)||field.id==='update'&&(!v.includes(readerHash)||!v.includes('ks-firefly-wiki-setup/assets/ks-firefly-wiki-reader.zip'))))throw Error('请保留指令中的固定版本、校验值及 Reader 路径');

@@ -16,12 +16,13 @@
   box.append(anchor(url,'▶  打开视频 ↗'));return box
  }
  // Rebuild a known subset of formatting without trusting clipboard HTML or stored attributes.
- function read(markup){
+ function read(markup,textOnly=false){
   const source=document.createElement('template');source.innerHTML=markup;
   const output=node('div','','fy-copy');
   function visit(parent,n){
    if(n.nodeType===3){parent.append(n.data);return}
    if(n.nodeType!==1||['STYLE','SCRIPT','IFRAME','OBJECT','SVG'].includes(n.tagName))return;
+   if(textOnly&&(n.dataset.video||['IMG','VIDEO','AUDIO','PICTURE','SOURCE'].includes(n.tagName)))return;
    if(secure(n.dataset.video)){parent.append(movie(n.dataset.video));return}
    if(n.tagName==='IMG'){
     const src=n.getAttribute('src');if(imageUrl(src))parent.append(picture(src));return
@@ -39,10 +40,14 @@
  async function data(key,doc){
   return fetch('data/'+key,{method:doc?'POST':'GET',headers:{'x-wiki-trial':'1','Content-Type':'application/json'},body:doc?JSON.stringify(doc):undefined})
  }
- function mount({x,form,change,save,noCover=false,linkedImages=false}){
+ function mount({x,form,change,save,noCover=false,linkedImages=false,textOnly=false}){
   const shell=node('div','','writing'),tools=node('div','','write-tools'),body=node('div','','fy-copy'),help=node('small','可在光标处粘贴图片，视频请使用链接。'),cover=node('div','','cover-picker'),pick=node('input'),custom=node('input');
   body.contentEditable='true';body.role='textbox';body.setAttribute('aria-label','正文');body.setAttribute('aria-multiline','true');
-  if(x.rich)body.append(...read(x.rich).childNodes);
+  if(textOnly){
+   body.setAttribute('aria-label',x.title);
+   help.textContent='选中文字后点击「链接」，或直接点击已有链接修改文字和网址。'
+  }
+  if(x.rich)body.append(...read(x.rich,textOnly).childNodes);
   else{
    for(const line of x.body.split('\n'))body.append(node('p',line));
    for(const m of x.media)body.append(m.type==='image'?picture(m.url):movie(m.url))
@@ -74,7 +79,7 @@
    if(x.cover)cover.append(btn('恢复自动',()=>{delete x.cover;delete x.coverFromBody;refresh();change()}))
   }
   function sync(){
-   const clean=read(body.innerHTML);
+   const clean=read(body.innerHTML,textOnly);
    delete x.legacyBody;
    x.rich=clean.innerHTML;x.body=body.innerText.trim()|| (clean.querySelector('img,[data-video]')?'媒体内容':'');
    x.media=Array.from(clean.querySelectorAll('img,[data-video]'),m=>m.dataset.video?{type:'video',url:m.dataset.video}:{type:'image',url:m.getAttribute('src')});
@@ -123,8 +128,42 @@
    input.type='file';input.accept='image/jpeg,image/png,image/webp,image/gif';input.multiple=input===pick;input.hidden=true;
    input.onchange=()=>{upload([...input.files],input===custom);input.value=''}
   }
+  function editLink(existing){
+   remember();
+   const modal=node('dialog','','inline-link-dialog');
+   const heading=node('h3',existing?'编辑链接':'添加链接');
+   const fields=node('form'),title=node('input'),url=node('input'),error=node('p');
+   title.value=existing?.textContent||range?.toString()||'';
+   url.value=existing?.href||'';url.type='url';url.placeholder='https://';
+   for(const [name,input] of [['链接文字',title],['跳转地址',url]]){
+    const label=node('label',name);input.required=true;label.append(input);fields.append(label)
+   }
+   const actions=node('div','','link-actions');
+   const apply=remove=>{
+    const text=title.value.trim();
+    if(!remove&&(!text||!secure(url.value.trim()))){error.textContent='请填写链接文字及有效的 HTTPS 地址';return}
+    modal.close();restore();
+    if(existing){
+     const r=document.createRange();r.selectNode(existing);
+     const sel=getSelection();sel.removeAllRanges();sel.addRange(r);range=r
+    }
+    if(remove)document.execCommand('insertText',false,existing.textContent);
+    else document.execCommand('insertHTML',false,anchor(url.value.trim(),text).outerHTML);
+    sync()
+   };
+   if(existing)actions.append(btn('取消链接',()=>apply(true)));
+   const ok=node('button','确定','pill navy');ok.type='submit';
+   actions.append(btn('取消',()=>modal.close()),ok);
+   fields.append(error,actions);fields.onsubmit=e=>{e.preventDefault();apply(false)};
+   modal.append(heading,fields);form.closest('.manager').append(modal);
+   modal.onclose=()=>modal.remove();modal.showModal();(title.value?url:title).focus()
+  }
   function link(video){
    remember();
+   if(textOnly){
+    const n=range?.commonAncestorContainer;
+    return editLink((n?.nodeType===1?n:n?.parentElement)?.closest('a'))
+   }
    const label=range?.toString();
    const url=prompt(video?'粘贴视频链接（HTTPS）':'粘贴跳转链接（HTTPS）')?.trim();
    if(!url)return;
@@ -135,20 +174,20 @@
     const text=prompt('链接文字',new URL(url).hostname);if(text)insert(anchor(url,text).outerHTML)
    }
   }
-  tools.append(btn('加粗',()=>command('bold')),btn('链接 ↗',()=>link(false)),btn('• 列表',()=>command('insertUnorderedList')),btn('图片',()=>linkedImages?insertURL():pick.click()),btn('视频链接',()=>link(true)),btn('撤销',()=>command('undo')));
+  tools.append(btn('加粗',()=>command('bold')),btn('链接 ↗',()=>link(false)),btn('• 列表',()=>command('insertUnorderedList')),...(textOnly?[]:[btn('图片',()=>linkedImages?insertURL():pick.click()),btn('视频链接',()=>link(true))]),btn('撤销',()=>command('undo')));
   tools.onmousedown=e=>{remember();e.preventDefault()};
   body.addEventListener('click',e=>{
-   if(e.target.closest('a'))e.preventDefault()
+   if(e.target.closest('a')){e.preventDefault();if(textOnly)editLink(e.target.closest('a'))}
   });
   body.oninput=sync;body.onkeyup=body.onmouseup=body.onblur=remember;
   body.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();link(false)}};
   body.onpaste=e=>{
    e.preventDefault();remember();
    const d=e.clipboardData;
-   if(d.files.length)return upload([...d.files]);
+   if(d.files.length)return textOnly?undefined:upload([...d.files]);
    const html=d.getData('text/html');
    if(html){
-    const clean=read(html);
+    const clean=read(html,textOnly);
     if(!local&&Array.from(clean.querySelectorAll('img')).some(img=>!faqCloud.has(img.src)&&!img.src.startsWith('https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/'))){
      help.textContent='外部图片请使用截图粘贴或选择本地文件';return
     }
@@ -167,11 +206,11 @@
   const preview=btn('预览',()=>{
    const modal=node('dialog','','draft-preview');
    const close=btn('关闭',()=>modal.close());
-   modal.append(close,node('h2',x.title),read(body.innerHTML));form.closest('.manager').append(modal);
+   modal.append(close,node('h2',x.title),read(body.innerHTML,textOnly));form.closest('.manager').append(modal);
    modal.onclose=()=>modal.remove();modal.showModal()
   });
   tools.append(preview);shell.append(tools,body);refresh();
-  form.append(node('strong','正文'),shell,help,...(noCover?[]:[cover]),pick,custom)
+  form.append(node('strong',textOnly?x.title:'正文'),shell,help,...(noCover?[]:[cover]),...(textOnly?[]:[pick,custom]))
  }
  function detailContent(root,x){
   if(x.rich){root.append(read(x.rich));return}
