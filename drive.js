@@ -166,36 +166,14 @@
  }
 
  const palette=Object.fromEntries(['--lime','--lav','--paper','--ink'].map(k=>[k,getComputedStyle(document.documentElement).getPropertyValue(k).trim()]));
- const prompts=[
-  '这周哪些项目节点有调整？',
-  '这次变更影响哪些车型？',
-  '为什么用挪威语唤不醒 Lumo？',
-  '能按设计规范做个交互原型吗？',
-  '本月哪些用户反馈值得跟进？',
-  '哪些验证项要重测？',
-  '上次评审定了什么？',
-  '这项功能哪一版上线？',
-  '海外版有哪些差异？',
-  '能帮我整理一份用户 FAQ 吗？'
- ];
  function questions(t){
   const space=h-bar,compact=w<780;
   const size=Math.min(compact?15:19,Math.max(14,w*.016),Math.max(11,space*.043));
   const height=size*2.85;
   if(t<.065||t>.811)return;
-  const fills=['--lav','--paper','--paper','--lav','--lime','--lime','--lav','--paper','--lav','--paper'];
+  const fills=bubbleFills;
   questionWave(t);
-  const layout=compact?[
-   [-1,.09,.08,.294],[1,.714,.125,.37],[-1,.837,.17,.425],
-   [1,.208,.337,.55],[-1,.09,.566,.75],
-   [-1,.09,.36,.50],[1,.714,.437,.537],[1,.208,.19,.27],
-   [-1,.837,.492,.59],[1,.208,.616,.707]
-  ]:[
-   [-1,.14,.087,.49],[1,.18,.125,.535],[-1,.705,.167,.474],
-   [1,.68,.205,.593],[-1,.14,.56,.745],
-   [-1,.413,.26,.471],[1,.428,.292,.542],[1,.865,.335,.567],
-   [-1,.87,.38,.534],[1,.18,.604,.719]
-  ];
+  const layout=bubbleLayout(compact);
   context.save();
   context.font='500 '+size+'px FY,"PingFang SC",sans-serif';
   context.textAlign='center';context.textBaseline='middle';
@@ -204,8 +182,8 @@
    if(!enter||leave===1)return;
    const fontSize=compact?Math.min(size,Math.max(11,space*.032)):i===5||i===6?Math.min(size,w*.015):size;
    context.font='500 '+fontSize+'px FY,"PingFang SC",sans-serif';
-   const text=prompts[i],width=context.measureText(text).width+size*2.25;
-   const inset=compact?w*.055:Math.max(w*.057,(w-1190)/2)+[.04,.015,0,.05,.067,-.014,-.012,.145,.124,.07][i]*Math.min(w,1190);
+   const text=examplePrompts[i],width=Math.min(context.measureText(text).width+size*2.25,w*(compact?.88:.355));
+   const inset=bubbleInset(w,compact,i);
    const x=side<0?inset:w-inset;
    const y=bar+space*row-18*leave;
    context.save();
@@ -219,7 +197,7 @@
    context.roundRect(left,-r,width,height,[r,r,side<0?r:5,side<0?5:r]);
    context.fill();
    context.fillStyle=palette['--ink'];
-   context.fillText(text,left+width/2,size*.025);
+   context.fillText(text,left+width/2,size*.025,width-size*2.25);
    context.restore()
   });
   context.restore()

@@ -55,6 +55,230 @@ const params=new URLSearchParams(location.search),admin=params.has('admin'),ques
 const endpoint='https://fxs.nioint.com/api/functions/run/travis.xie/firefly-wiki-content/';
 const el=(tag,cls='',value='')=>Object.assign(document.createElement(tag),{className:cls,textContent:value});
 const button=(label,fn,cls='')=>Object.assign(el('button',cls,label),{onclick:fn,type:'button'});
+// Only typed text and links are configurable. Preserve inline SVGs and article links.
+const sectionsConfig={header:[],home:[],about:[],assistant:[],footer:[]};
+function setting(section,id,title,value,apply,kind='text'){
+ sectionsConfig[section].push({id,title,value,apply,kind})
+}
+const validHTTPS=s=>{try{return /^https:\/\/[^\s\\]+$/i.test(s)&&!!new URL(s).hostname}catch{return false}};
+const anchors=['#about','#examples','#install','#faq'];
+function bindText(section,id,title,node,kind){
+ const text=[...node.childNodes].find(n=>n.nodeType===3&&n.data.trim());
+ if(text)setting(section,id,title,text.data.trim(),v=>text.data=text.data.replace(/\S[\s\S]*\S|\S/,()=>v),kind)
+}
+function bindLink(section,id,title,node){
+ setting(section,id,title,node.href,v=>{node.href=v},'url')
+}
+bindText('header','brand','品牌名称',$('header .brand-name'));
+all('#nav a').forEach((node,i)=>bindText('header','tab'+i,'栏目 '+(i+1),node));
+for(const [id,label] of [['community','飞书群'],['guide','使用指南']]){
+ const node=$('header .'+id);
+ bindText('header',id,label+'按钮',node);bindLink('header',id+'URL',label+'链接',node)
+}
+bindText('home','title','首屏标题',$('.intro h1'));
+bindText('home','line','副标题',$('.intro p'));
+const setupURL=skillBase+'ks-firefly-wiki-setup.json';
+const tokens=[['{{安装包}}',setupURL],['{{安装校验值}}',setupHash],['{{Reader校验值}}',readerHash],['{{Reader包}}',skillBase+'ks-firefly-wiki-reader.json']];
+function expand(v){for(const [tag,value] of tokens)v=v.replaceAll(tag,value);return v}
+function compact(v){for(const [tag,value] of tokens)v=v.replaceAll(value,tag);return v}
+for(const key of ['setup','update']){
+ const title=key==='setup'?'安装':'更新 Skill';
+ bindText('home',key+'Label',title+'按钮',$('.intro [data-copy="'+key+'"]'));
+ setting('home',key,title+'指令',messages[key],v=>messages[key]=v,'command');
+ if(key==='setup'){
+  bindText('home','download','下载按钮',$('.intro [data-dialog="packs"]'));
+  all('#files a[download]').forEach((a,i)=>setting('home','package'+i,(i?'Reader':'Setup')+' 下载链接',tokens[i?3:0][1],v=>a.href=v,'url'));
+  bindLink('home','manual','下载面板 · 安装指南',$('#files a:not([download])'))
+ }
+}
+bindText('about','label','模块标签',$('#about .tag'));
+bindText('about','title','模块标题',$('#about h2'));
+all('#about .story p,#about .story h3,#about .principle').forEach((p,i)=>{
+ const a=p.querySelector('a'),title=p.matches('h3')?'小标题':'段落 '+(i+1);
+ if(!a)return bindText('about','story'+i,title,p,'paragraph');
+ const marker='【'+a.textContent.trim()+'】';
+ setting('about','story'+i,title+' · 保留 '+marker,p.textContent.replace(a.textContent,marker),v=>{
+  const [first,last]=v.split(marker);p.replaceChildren(first,a,last)
+ },'paragraph');
+ sectionsConfig.about.at(-1).marker=marker
+});
+bindLink('about','center','NIO 知识中心',$('#knowledge-center'));
+bindText('about','more','了解更多按钮',$('#about .textlink'));
+bindLink('about','moreURL','了解更多链接',$('#about .textlink'));
+bindText('about','web','网页版按钮（首屏）',$('.web-entry'));
+bindLink('about','webURL','网页版跳转链接',$('.web-entry'));
+bindText('assistant','name','助手名称',$('.askBar strong'));
+setting('assistant','entry','入口文案（留空仅显示图标）','',v=>{
+ const trigger=$('#wikiAsk');
+ trigger.setAttribute('aria-label',v);
+ trigger.dataset.caption=v
+},'optional');
+bindText('assistant','hover','悬停提示',$('#wikiAsk span'));
+bindText('assistant','window','新窗口按钮',$('.askBar a'));
+bindLink('assistant','url','内嵌网站及新窗口链接',$('.askBar a'));
+bindText('footer','brand','页脚品牌',$('.footer-inner .brand'));
+bindText('footer','tagline','页脚说明',$('.footer-inner p'));
+const initialLinks=Array.from(all('.footer-inner nav a'),a=>({title:a.textContent.trim(),href:a.getAttribute('href')}));
+function applySettings(settings={}){
+ for(const [key,fields] of Object.entries(sectionsConfig)){
+  for(const field of fields){
+   if(key==='home'&&field.id.startsWith('package')&&settings.home?.release!==skillBase)continue;
+   const value=settings[key]?.[field.id];
+   if(typeof value!=='string'||!value.trim())continue;
+   const v=key==='home'?expand(value):value;
+   if(field.kind==='url'&&!validHTTPS(v)||field.marker&&v.split(field.marker).length!==2)continue;
+   field.apply(v)
+  }
+ }
+ $('.cloud-flow a').href=$('#knowledge-center').href;
+ $('#wikiChat').setAttribute('aria-label',$('.askBar strong').textContent);
+ const frame=$('#wikiChat iframe');frame.title=$('.askBar strong').textContent;
+ if(frame.hasAttribute('src')&&frame.src!==$('.askBar a').href)frame.src=$('.askBar a').href;
+ const links=settings.footer?.links;
+ if(Array.isArray(links))$('.footer-inner nav').replaceChildren(...links.filter(l=>l.title&&(anchors.includes(l.href)||validHTTPS(l.href))).map(l=>{
+  const a=el('a','',l.title);a.href=l.href;
+  if(!anchors.includes(l.href)){a.target='_blank';a.rel='noopener noreferrer'}
+  return a
+ }))
+}
+async function settingsEditor(key,nav,route,loading,data){
+ const form=el('form','site-fields'),saved=data.settings?.[key]||{};
+ const state=el('span','','版本 '+data.version);state.role='status';
+ const save=button('发布修改',()=>form.requestSubmit(),'pill navy');
+ nav.append(state,save);
+ let dirty=false;
+ function changed(){dirty=true;state.textContent='有未发布的修改'}
+ form.oninput=changed;
+ route.guard(()=>!save.disabled&&(!dirty||confirm('有未发布的修改，确定放弃并切换栏目吗？')));
+ window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
+ const controls=new Map();
+ function input(title,value,kind='text'){
+  const label=el('label','',title),box=el(['paragraph','command'].includes(kind)?'textarea':'input');
+  box.required=kind!=='optional';box.value=value;box.autocomplete='off';
+  if(kind==='url')box.type='url';
+  if(kind==='optional')box.maxLength=12;
+  if(kind==='command')box.rows=10;
+  if(kind==='paragraph')box.rows=3;
+  label.append(box);return {label,box}
+ }
+ if(key==='home')form.append(el('p','section-help','安装与更新指令共用当前固定版本。请保留版本链接和校验值，升级时会自动同步。下载链接支持同一版本的 ZIP 或 JSON。'));
+ for(const field of sectionsConfig[key]){
+  const value=key==='home'&&field.id.startsWith('package')&&saved.release!==skillBase?field.value:saved[field.id]??field.value;
+  const {label,box}=input(field.title,key==='home'?expand(value):value,field.kind);
+  controls.set(field.id,box);form.append(label)
+ }
+ const links=structuredClone(saved.links||initialLinks);
+ if(key==='footer'){
+  const rows=el('div','footer-rows');
+  function draw(){
+   rows.replaceChildren(...links.map((l,i)=>{
+    const row=el('div','footer-edit'),name=input('按钮文案',l.title),url=input('跳转链接',l.href);
+    name.box.oninput=()=>l.title=name.box.value;url.box.oninput=()=>l.href=url.box.value;
+    row.append(name.label,url.label);
+    for(const d of [-1,1]){
+     const b=button(d<0?'上移':'下移',()=>{links.splice(i+d,0,...links.splice(i,1));changed();draw()},'pill grey');
+     b.disabled=!links[i+d];row.append(b)
+    }
+    row.append(button('删除',()=>{links.splice(i,1);changed();draw()},'pill grey'));return row
+   }))
+  }
+  form.append(el('h3','','页脚按钮'),el('p','section-help','支持 HTTPS 外链和站内位置 #about、#examples、#install、#faq。'),rows,button('＋ 添加按钮',()=>{
+   links.push({title:'',href:''});changed();draw();rows.lastElementChild.querySelector('input').focus()
+  },'pill grey'));draw()
+ }
+ form.onsubmit=async e=>{
+  e.preventDefault();if(save.disabled)return;
+  const progress=t=>state.textContent=t;
+  try{
+   const next={};
+   for(const field of sectionsConfig[key]){
+    const v=controls.get(field.id).value.trim();
+    if((!v&&field.kind!=='optional')||field.kind==='url'&&!validHTTPS(v)||field.marker&&v.split(field.marker).length!==2){
+     controls.get(field.id).focus();throw Error('请检查'+field.title)
+    }
+    if(field.kind==='command'&&(!v.includes(setupURL)||!v.includes(setupHash)||field.id==='update'&&(!v.includes(readerHash)||!v.includes('ks-firefly-wiki-setup/assets/ks-firefly-wiki-reader.zip'))))throw Error('请保留指令中的固定版本、校验值及 Reader 路径');
+    next[field.id]=key==='home'?compact(v):v
+   }
+   if(key==='footer'){
+    next.links=links.map(l=>({title:l.title.trim(),href:l.href.trim()}));
+    if(next.links.some(l=>!l.title||!anchors.includes(l.href)&&!validHTTPS(l.href)))throw Error('请检查页脚按钮文案和链接')
+   }
+   if(!confirm('发布本模块的修改？'))return;
+   form.inert=true;save.disabled=true;
+   if(key==='home')for(const i of [0,1]){
+    const url=expand(next['package'+i]);
+    if(url===tokens[i?3:0][1])continue;
+    progress('正在核对下载链接…');
+    const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(30000)});
+    const bytes=await packageBytes(response);
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+    if(!response.ok||hash!==(i?readerHash:setupHash))throw Error('下载文件与当前版本不一致')
+   }
+   if(key==='home')next.release=skillBase;
+   const settings={...data.settings,[key]:next};
+   data=await faqCloud.publish(data.items,data,progress,data.notices||[],data.categories||faqCloud.categoriesFor(data),settings);
+   dirty=false;progress('已发布 · 版本 '+data.version)
+  }catch(err){progress(err.message)}
+  finally{form.inert=false;save.disabled=false}
+ };
+ loading.replaceWith(form)
+}
+function bubbleEditor(values,change){
+ const box=el('details','category-manager bubble-editor');
+ box.append(el('summary','','环绕提问气泡 · 10 个位置'),el('p','category-help','点击预览里的气泡修改对应文案。预览按出现阶段分组，位置固定。'));
+ const bar=el('div','sub-tabs'),stage=el('div','bubble-stage'),label=el('label','bubble-input'),input=el('input');
+ input.maxLength=32;input.required=true;
+ let index=0,mobile=innerWidth<780,phase=0;
+ const groups=()=>mobile?[[0,1,2,7],[3,5,6,8],[4,9]]:[[0,1,2,3,5,6,7,8],[4,9]];
+ function draw(){
+  stage.classList.toggle('phone',mobile);
+  const car=Object.assign(el('img'),{src:'assets/drive/000.webp',alt:'车辆位置参考'});
+  stage.replaceChildren(car);bar.replaceChildren();
+  const option=(text,active,fn)=>{
+   const b=button(text,fn);b.setAttribute('aria-pressed',String(active));bar.append(b)
+  };
+  for(const m of [false,true])option(m?'手机':'电脑',mobile===m,()=>{
+   mobile=m;phase=groups().findIndex(a=>a.includes(index));draw()
+  });
+  groups().forEach((group,i)=>option('阶段 '+(i+1),phase===i,()=>{phase=i;index=group[0];draw()}));
+  const layout=bubbleLayout(mobile);
+  for(const i of groups()[phase]){
+   const [side,row]=layout[i];
+   const b=button(values[i]||'请输入问题',()=>{index=i;draw();input.focus();input.select()});
+   b.dataset.index=i;
+   b.setAttribute('aria-pressed',String(i===index));
+   b.style.background='var('+bubbleFills[i]+')';
+   b.style.top=row*100+'%';
+   const width=mobile?390:1440;
+   b.style[side<0?'left':'right']=bubbleInset(width,mobile,i)/width*100+'%';
+   stage.append(b)
+  }
+  label.replaceChildren('气泡 '+(index+1)+' / 10',input);
+  input.value=values[index]
+ }
+ input.oninput=()=>{
+  values[index]=input.value;stage.querySelector('[aria-pressed=true]').textContent=input.value||'请输入问题';change()
+ };
+ box.append(bar,stage,label);draw();return box
+}
+function prepareCase(x){
+ const {body,formatted,...rest}=x;
+ const linked=!formatted&&body.some(t=>/\]\(https:\/\/(?:nio|project)\.feishu\.cn/.test(t));
+ if(linked){
+  const content=el('div');content.append(...body.map(answerParagraph));
+  rest.rich=content.innerHTML;rest.legacyBody=body
+ }
+ return {...rest,body:formatted?'':body.join('\n'),media:x.media||[],...(formatted?{rich:body[0]}:{})}
+}
+async function publishCases(rows,prompts,data,state){
+ if(prompts.some(p=>!p.trim()))throw Error('请填写全部气泡文案');
+ const items=rows.map(({rich,body,legacyBody,prompts:old,...rest},i)=>({
+  ...rest,body:legacyBody|| (rich?[rich]:body.split('\n').filter(s=>s.trim())),...(rich&&!legacyBody?{formatted:true}:{}),...(!i?{prompts:prompts.map(t=>t.trim())}:{})
+ }));
+ const uploaded=await faqCloud.caseImages(items,t=>state.textContent=t);
+ const result=await request('examples',{items:uploaded,version:data.version});
+ rows.splice(0,rows.length,...uploaded.map(prepareCase));return result
+}
 const steps=Array.from(all('#install > details,.steps article'));
 const defaults={
  faq:fallbackFAQ,
@@ -102,6 +326,7 @@ function applySteps(data){
  })
 }
 function applyCases(data){
+ if(Array.isArray(data[0]?.prompts)&&data[0].prompts.length===10&&data[0].prompts.every(p=>typeof p==='string'))examplePrompts.splice(0,10,...data[0].prompts);
  const groups=new Map();
  for(const x of data){
   if(!groups.has(x.department))groups.set(x.department,[]);
@@ -330,7 +555,7 @@ function startTabs(root,session,reauth){
   })
  }
  root.addEventListener('click',e=>{
-  const link=e.target.closest('.manage-nav a');
+  const link=e.target.closest('.manage-nav a,.sub-tabs a');
   if(!link||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   e.preventDefault();
   open(new URL(link.href).searchParams.get('section'),'click')
@@ -339,10 +564,13 @@ function startTabs(root,session,reauth){
  open(readKey(),'initial')
 }
 async function editor(root,session,route){
- const names={faq:'常见问题',examples:'应用案例',install:'安装方法',notices:'更新公告'};
- if(session?.role==='publisher'){delete names.faq;delete names.notices}
- if(session?.role==='owner')names.members='成员管理'+(session.pending.length?' ('+session.pending.length+')':'');
- const key=Object.hasOwn(names,route.key)?route.key:Object.keys(names)[0];
+ const names=trial?{examples:'应用案例',install:'安装方法',faq:'常见问题'}:session?.role==='publisher'?{examples:'应用案例',install:'安装方法'}:{
+  header:'顶部导航栏',home:'首页',about:'认识 Wiki',examples:'应用案例',install:'安装方法',faq:'常见问题',assistant:'问答助手',footer:'页脚栏',
+  members:'成员管理'+(session.pending.length?' ('+session.pending.length+')':'')
+ };
+ const key=route.key==='notices'&&names.header?'notices':Object.hasOwn(names,route.key)?route.key:trial?'faq':Object.keys(names)[0];
+ const parent=key==='notices'?'header':key;
+ const title=key==='notices'?'更新公告':names[key];
  route.select(key);
  const nav=root.querySelector('.manage-nav')||el('div','manage-nav');
  for(const control of nav.querySelectorAll(':scope > :not(a)'))control.remove();
@@ -353,22 +581,35 @@ async function editor(root,session,route){
    link.dataset.section=id;nav.append(link)
   }
   link.textContent=name;
-  link.classList.toggle('selected',id===key);
-  if(id===key)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')
+  link.classList.toggle('selected',id===parent);
+  if(id===parent)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')
  }
  if(!nav.isConnected)root.replaceChildren(Object.assign(el('a','back','←  firefly Wiki'),{href:'?view=home'}),el('h1'),nav);
  while(nav.nextSibling)nav.nextSibling.remove();
  root.querySelector('h1').textContent=key==='members'?'成员管理':trial?'内容管理 · 本地试用':'内容管理';
  if(key==='members'){document.title='成员管理 · firefly Wiki';return team(root,nav,session)}
- const loading=el('div','tab-loading','正在加载'+names[key]+'…');
+ if(parent==='header'){
+  const sub=el('div','sub-tabs');
+  for(const [id,text] of [['header','导航与按钮'],['notices','更新公告']])
+   sub.append(Object.assign(el('a',id===key?'selected':'',text),{href:'?admin&section='+id}));
+  root.append(sub)
+ }
+ const loading=el('div','tab-loading','正在加载'+title+'…');
  loading.role='status';
  root.append(loading);
+ if(Object.hasOwn(sectionsConfig,key)){
+  const doc=await faqCloud.load();
+  if(route.current())return settingsEditor(key,nav,route,loading,doc);
+  return
+ }
  const data=await request(key);
  if(!route.current())return;
  if(key==='faq'&&!trial){
   viewRequest('/catalog',{ids:data.items.map(x=>x.id)}).catch(()=>console.warn('浏览量目录同步失败'))
  }
  let rows=data.items||structuredClone(defaults[key]),index=0,dirty=false;
+ const prompts=key==='examples'?[...(rows[0]?.prompts||examplePrompts)]:[];
+ if(key==='examples')rows=rows.map(prepareCase);
  let categoryNames=key==='faq'?faqCloud.categoriesFor({...data,items:rows}):[];
  document.title='内容管理 · firefly Wiki';
  const list=el('div','manage-list'),form=el('form','manage-form'),grid=el('div','manage-grid');
@@ -376,21 +617,22 @@ async function editor(root,session,route){
  state.role='status';
  const save=button(trial?'保存草稿':'发布修改',async()=>{
   if(key==='faq'&&!categoryNames.length&&rows.length)return;
-  if(!form.reportValidity()||!trial&&!confirm('发布「'+names[key]+'」的全部修改？'))return;
-  save.disabled=true;grid.inert=true;categoryPanel.inert=true;state.textContent=trial?'保存中…':'正在发布…';
+  if(!form.reportValidity()||!trial&&!confirm('发布「'+title+'」的全部修改？'))return;
+  save.disabled=true;grid.inert=true;if(bubbles)bubbles.inert=true;categoryPanel.inert=true;state.textContent=trial?'保存中…':'正在发布…';
   try{
-   const saved=key==='notices'
-    ?await faqCloud.publish(data.faqItems,data,t=>state.textContent,rows)
+   const saved=key==='examples'?await publishCases(rows,prompts,data,state):key==='notices'
+    ?await faqCloud.publish(data.faqItems,data,t=>state.textContent=t,rows)
     :key==='faq'&&!trial
     ?await faqCloud.publish(rows,data,t=>state.textContent=t,data.notices||[],categoryNames)
     :await request(key,{items:rows,version:data.version,...(key==='faq'?{categories:categoryNames}:{})});
+   if(key==='examples')show();
    if(saved.revision){
     if(key==='faq'){try{await viewRequest('/catalog',{ids:saved.items.map(x=>x.id)})}catch{state.textContent='内容已发布，浏览量目录同步失败，请重新打开后台重试';data.revision=saved.revision;rows=saved.items;dirty=false;show();return}}
     data.revision=saved.revision;rows=key==='notices'?saved.notices:saved.items;show()}
    if(key==='faq'&&saved.categories)categoryNames=saved.categories;
    data.version=saved.version;dirty=false;state.textContent=(trial?'草稿已保存 · 版本 ':'已发布 · 版本 ')+saved.version
   }catch(e){state.textContent=e.message}
-  finally{grid.inert=false;categoryPanel.inert=false;save.disabled=false}
+  finally{if(bubbles)bubbles.inert=false;grid.inert=false;categoryPanel.inert=false;save.disabled=false}
  },'pill navy');
  function change(){dirty=true;state.textContent=trial?'草稿未保存':'有未发布的修改'}
  route.guard(()=>!save.disabled&&(!dirty||confirm('有未发布的修改，确定放弃并切换栏目吗？')));
@@ -472,7 +714,8 @@ async function editor(root,session,route){
   addRow.append(newName,button('新增分类',add));categoryPanel.append(categoryList,addRow,message);drawCategories()
  }
  grid.append(list,form);
- loading.replaceWith(...(key==='faq'?[categoryPanel,filters]:[]),grid);
+ const bubbles=key==='examples'?bubbleEditor(prompts,change):null;
+ loading.replaceWith(...(key==='faq'?[categoryPanel,filters]:bubbles?[bubbles]:[]),grid);
  form.onsubmit=e=>e.preventDefault();
  function show(){
   if(key==='faq'){
@@ -496,7 +739,7 @@ async function editor(root,session,route){
    slots.forEach((i,j)=>rows[i]=ordered[j]);
    index=rows.indexOf(x);change();show()
   }
-  if(!x){list.replaceChildren(button('＋ 新增公告',()=>{index=0;rows.push({id:crypto.randomUUID(),title:'',body:'',media:[],date:new Date().toISOString()});change();show()}));form.replaceChildren();return}
+  if(!x){list.replaceChildren(button('＋ 新增公告',()=>{index=0;rows.push({id:crypto.randomUUID(),title:'',body:'',media:[],date:''});change();show()}));form.replaceChildren();return}
   function menu(){
    list.replaceChildren(...slots.map((i,position)=>{
     const v=rows[i];
@@ -533,7 +776,7 @@ async function editor(root,session,route){
    }));
    if(key!=='install')list.append(button('＋ 新增'+(key==='faq'?'问题':key==='notices'?'公告':'案例'),()=>{
     if(key==='faq')return addQuestion();
-    rows.push(key==='notices'?{id:crypto.randomUUID(),title:'',body:'',media:[],date:new Date().toISOString()} :{department:x.department,question:'',title:'',summary:'',body:[]});
+    rows.push(key==='notices'?{id:crypto.randomUUID(),title:'',body:'',media:[],date:''} :{department:x.department,question:'',title:'',summary:'',body:'',media:[]});
     index=rows.length-1;change();show()
    }))
   }
@@ -565,7 +808,16 @@ async function editor(root,session,route){
   }
   field('title','标题');
   if(key==='examples')field('summary','卡片摘要',true);
-  if(['faq','notices'].includes(key))wikiEditor.mount({x,form,change,save,noCover:key==='notices'});
+  if(key==='notices'){
+   const time=Object.assign(el('input'),{type:'datetime-local'});
+   if(x.date)time.value=new Date(Date.parse(x.date)+8*3600000).toISOString().slice(0,16);
+   time.oninput=()=>{x.date=time.value?new Date(time.value+'+08:00').toISOString():'';change()};
+   const label=el('label','','发布时间（北京时间，留空按发布时刻）');label.append(time);form.append(label)
+  }
+  if(['faq','notices','examples'].includes(key)){
+   if(key==='examples'&&session?.role==='publisher')form.append(el('small','','本地图片上传仅限站点所有者，其他成员可使用图片链接。'));
+   wikiEditor.mount({x,form,change,save,noCover:key==='notices',linkedImages:key==='examples'&&session?.role==='publisher'})
+  }
   else field('body',key==='install'?'说明':'正文 · 每段一行',true);
   if(x.kind==='table'){field('columns','表头（JSON）',true);field('rows','表格行（JSON）',true)}
   if(x.kind==='image'){field('image','配图地址');field('alt','图片说明')}
@@ -610,7 +862,7 @@ if(admin||question){
       if(url.origin!==new URL(endpoint).origin||url.pathname!=='/api/account/login'||url.username||url.password)throw Error();
       const back=new URL('?admin',location.href);
       const section=new URLSearchParams(location.search).get('section');
-      if(['faq','examples','install','notices','members'].includes(section))back.searchParams.set('section',section);
+      if(['header','home','about','examples','install','faq','notices','assistant','footer','members'].includes(section))back.searchParams.set('section',section);
       url.searchParams.set('redirect_to',back.href);
       const panel=gate('管理后台','使用公司账号登录，完成后将自动返回此页。');
       panel.append(Object.assign(el('a','pill navy','使用 NIO SSO 登录'),{href:url.href}));
@@ -644,7 +896,7 @@ if(admin||question){
  render();
  if(trial||location.hostname==='fx.nioint.com'){
   for(const [key,apply] of Object.entries({faq:a=>{items=a;render();loadViews()},examples:applyCases,install:applySteps})){
-   request(key).then(d=>{if(key==='faq'){faqRevision=(d.revision||'').slice(0,14);categories=faqCloud.categoriesFor(d)}if(d.items)apply(d.items)}).catch(()=>console.warn('使用站点内置内容',key))
+   request(key).then(d=>{if(key==='faq'){applySettings(d.settings);faqRevision=(d.revision||'').slice(0,14);categories=faqCloud.categoriesFor(d)}if(d.items)apply(d.items)}).catch(()=>console.warn('使用站点内置内容',key))
   }
  }
 }

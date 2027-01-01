@@ -39,7 +39,7 @@
  async function data(key,doc){
   return fetch('data/'+key,{method:doc?'POST':'GET',headers:{'x-wiki-trial':'1','Content-Type':'application/json'},body:doc?JSON.stringify(doc):undefined})
  }
- function mount({x,form,change,save,noCover=false}){
+ function mount({x,form,change,save,noCover=false,linkedImages=false}){
   const shell=node('div','','writing'),tools=node('div','','write-tools'),body=node('div','','fy-copy'),help=node('small','可在光标处粘贴图片，视频请使用链接。'),cover=node('div','','cover-picker'),pick=node('input'),custom=node('input');
   body.contentEditable='true';body.role='textbox';body.setAttribute('aria-label','正文');body.setAttribute('aria-multiline','true');
   if(x.rich)body.append(...read(x.rich).childNodes);
@@ -70,11 +70,12 @@
     b.append(picture(url));b.title='设为封面';b.setAttribute('aria-pressed',url===selected);choices.append(b)
    }
    if(!selected)choices.append(node('small','暂用默认插画'));
-   cover.append(choices,btn('上传封面',()=>custom.click()));
+   cover.append(choices,btn(linkedImages?'封面链接':'上传封面',()=>linkedImages?insertURL(true):custom.click()));
    if(x.cover)cover.append(btn('恢复自动',()=>{delete x.cover;delete x.coverFromBody;refresh();change()}))
   }
   function sync(){
    const clean=read(body.innerHTML);
+   delete x.legacyBody;
    x.rich=clean.innerHTML;x.body=body.innerText.trim()|| (clean.querySelector('img,[data-video]')?'媒体内容':'');
    x.media=Array.from(clean.querySelectorAll('img,[data-video]'),m=>m.dataset.video?{type:'video',url:m.dataset.video}:{type:'image',url:m.getAttribute('src')});
    refresh();change();remember()
@@ -85,7 +86,17 @@
   function command(cmd){
    remember();restore();document.execCommand(cmd,false);sync()
   }
+  function insertURL(isCover=false){
+   remember();
+   const url=prompt('粘贴可访问的 HTTPS 图片链接')?.trim();
+   if(!url)return;
+   if(!secure(url)){help.textContent='请使用 HTTPS 图片链接';return}
+   if(isCover){x.cover=url;x.coverFromBody=false;refresh();change()}
+   else insert(picture(url).outerHTML)
+  }
+  if(linkedImages)help.textContent='点击图片按钮添加 HTTPS 图片，视频请使用链接。';
   async function upload(files,isCover=false){
+   if(linkedImages){help.textContent='请使用图片按钮添加 HTTPS 图片链接';return}
    if(!files.length||save.disabled)return;
    save.disabled=true;form.closest('.manage-grid').inert=true;
    try{
@@ -124,7 +135,7 @@
     const text=prompt('链接文字',new URL(url).hostname);if(text)insert(anchor(url,text).outerHTML)
    }
   }
-  tools.append(btn('加粗',()=>command('bold')),btn('链接 ↗',()=>link(false)),btn('• 列表',()=>command('insertUnorderedList')),btn('图片',()=>pick.click()),btn('视频链接',()=>link(true)),btn('撤销',()=>command('undo')));
+  tools.append(btn('加粗',()=>command('bold')),btn('链接 ↗',()=>link(false)),btn('• 列表',()=>command('insertUnorderedList')),btn('图片',()=>linkedImages?insertURL():pick.click()),btn('视频链接',()=>link(true)),btn('撤销',()=>command('undo')));
   tools.onmousedown=e=>{remember();e.preventDefault()};
   body.addEventListener('click',e=>{
    if(e.target.closest('a'))e.preventDefault()

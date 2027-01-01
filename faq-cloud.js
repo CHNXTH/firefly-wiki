@@ -54,7 +54,7 @@
   check(new Set(categories).size===categories.length,'分类名称不能重复');
   check(rows.every(x=>categories.includes(x.category)),'每个问题都需要有效分类')
  }
- async function publish(rows,previous,progress,notices=previous.notices||[],categories=categoriesFor({...previous,items:rows})){
+ async function publish(rows,previous,progress,notices=previous.notices||[],categories=categoriesFor({...previous,items:rows}),settings=previous.settings){
   validateCategories(categories,rows);
   for(const [i,x] of rows.entries()){
    check(x.title.trim()&&x.category&&(x.body.trim()||x.media.length||x.url),'请补全第 '+(i+1)+' 条问题');
@@ -77,10 +77,13 @@
    batch.set(name,blob);json=json.replaceAll(url,prefix+name)
   }
   const doc={version:previous.version+1,revision:version,items:JSON.parse(json),categories:[...categories]};
+  if(settings||original.settings)doc.settings=settings||original.settings;
   let noticeJSON=JSON.stringify(notices);
   for(const [url,{name}] of files)noticeJSON=noticeJSON.replaceAll(url,prefix+name);
   doc.notices=JSON.parse(noticeJSON);
   for(const x of doc.notices){
+   if(!x.date)x.date=new Date().toISOString();
+   check(Number.isFinite(Date.parse(x.date)),'请检查公告发布时间');
    check(x.title?.trim()&&x.body?.trim(),'请填写公告标题和正文');
   }
   for(const x of doc.items){
@@ -89,16 +92,7 @@
    check(!/(?:src|href)="(?:blob:|data:|file:|media\/)/i.test(x.rich||''),'有未上传的图片')
   }
   batch.set('faq.json',new Blob([JSON.stringify(doc)],{type:'application/json'}));
-  let totalSize=0,n=0;
-  for(const [relativePath,blob] of batch){
-   if(n)await wait(1300);
-   progress('上传中 '+(++n)+' / '+batch.size);
-   const ticket=await api('publish/file-token',{pageKey,version,relativePath});
-   check(new URL(ticket.presignUrl).protocol==='https:','上传地址无效');
-   const res=await fetch(ticket.presignUrl,{method:ticket.method||'PUT',credentials:'omit',headers:{...ticket.headers,'Content-Type':blob.type},body:blob,signal:AbortSignal.timeout(90000)});
-   check(res.ok,'文件上传失败，未切换版本');totalSize+=blob.size
-  }
-  await api('publish/commit',{pageKey,version,indexFile:'index.html',fileCount:batch.size,totalSize,filePaths:[...batch.keys()]});
+  await uploadBatch(batch,version,progress);
   progress('核对云端内容…');
   check(JSON.stringify(await load(version))===JSON.stringify(doc),'云端正文校验失败');
   const sources=new Set([...doc.items,...doc.notices].flatMap(x=>[x.cover,...(x.media||[]).filter(m=>m.type==='image').map(m=>m.url)]).filter(Boolean));
@@ -114,5 +108,35 @@
   }
   throw Error('FX 已切换，最新内容待刷新，请勿重复发布')
  }
- window.faqCloud={load,publish,stage,categoriesFor,validateCategories,authorize:async()=>check((await api('current-user')).username===owner,'仅限本人管理'),has:url=>files.has(url)}
+ async function uploadBatch(batch,version,progress){
+  let totalSize=0,n=0;
+  for(const [relativePath,blob] of batch){
+   if(n)await wait(1300);
+   progress('上传中 '+(++n)+' / '+batch.size);
+   const ticket=await api('publish/file-token',{pageKey,version,relativePath});
+   check(new URL(ticket.presignUrl).protocol==='https:','上传地址无效');
+   const res=await fetch(ticket.presignUrl,{method:ticket.method||'PUT',credentials:'omit',headers:{...ticket.headers,'Content-Type':blob.type},body:blob,signal:AbortSignal.timeout(90000)});
+   check(res.ok,'文件上传失败，未切换版本');totalSize+=blob.size
+  }
+  await api('publish/commit',{pageKey,version,indexFile:'index.html',fileCount:batch.size,totalSize,filePaths:[...batch.keys()]});
+ }
+ // Case images have immutable revision URLs. Do not switch the FAQ release.
+ async function caseImages(items,progress){
+  let raw=JSON.stringify(items);
+  const used=[...files].filter(([url])=>raw.includes(url));
+  if(!used.length)return items;
+  check((await api('current-user')).username===owner,'本地图片需由站点所有者上传，请使用已有图片链接或联系管理员');
+  const {version}=await api('publish/prepare',{pageKey});
+  check(/^\d{14}-[a-z0-9]+$/.test(version),'FX 返回的版本无效');
+  const batch=new Map([['index.html',new Blob(['<!doctype html><title>firefly Wiki</title>'],{type:'text/html'})]]);
+  for(const [url,{blob,name}] of used){
+   batch.set(name,blob);raw=raw.replaceAll(url,base+'revision/'+version+'/'+name)
+  }
+  await uploadBatch(batch,version,progress);
+  for(const [,{name}] of used){
+   const image=new Image();image.src=base+'revision/'+version+'/'+name;await image.decode()
+  }
+  return JSON.parse(raw)
+ }
+ window.faqCloud={caseImages,load,publish,stage,categoriesFor,validateCategories,authorize:async()=>check((await api('current-user')).username===owner,'仅限本人管理'),has:url=>files.has(url)}
 })();

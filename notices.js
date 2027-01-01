@@ -9,7 +9,7 @@
  const read=()=>{try{return JSON.parse(localStorage.getItem('fy-notices-read')||'[]')}catch{return []}};
  const mark=x=>{try{localStorage.setItem('fy-notices-read',JSON.stringify([...new Set([...read(),signature(x)])]))}catch{}};
  const unread=x=>!read().includes(signature(x));
- const date=x=>{const d=new Date(x.date);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d)};
+ const date=x=>{const d=new Date(x.date);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Shanghai'}).format(d)};
  const link=x=>'?announcement='+encodeURIComponent(x.id);
  function render(){
   bell.querySelector('i').hidden=!notices.some(unread);

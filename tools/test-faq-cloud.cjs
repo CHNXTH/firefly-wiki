@@ -82,3 +82,21 @@ test('notice publishing keeps configured categories',async()=>{
  const d=await f.cloud.publish([x],{...prev,categories:['空分类','快速入门']},()=>{},[{title:'公告',body:'正文'}]);
  assert.deepEqual([...d.categories],['空分类','快速入门']);
 });
+test('module settings and notice timestamps survive unrelated FAQ edits',async()=>{
+ const {cloud}=fixture(), manual='2027-01-01T01:15:00.000Z';
+ const settings={footer:{links:[{title:'使用反馈',href:'https://example.com/'}]}};
+ const d=await cloud.publish([],prev,()=>{},[{title:'手动',body:'a',date:manual},{title:'自动',body:'b',date:''}],[],settings);
+ assert.equal(d.notices[0].date,manual);
+ assert(Number.isFinite(Date.parse(d.notices[1].date)));
+ const next=await cloud.publish([],d,()=>{},d.notices);
+ assert.equal(JSON.stringify(next.settings),JSON.stringify(settings));
+ assert.equal(next.notices[1].date,d.notices[1].date)
+});
+test('case upload returns immutable URLs without switching FAQ latest',async()=>{
+ const f=fixture(),item=await article(f.cloud);
+ const [result]=await f.cloud.caseImages([item],()=>{});
+ assert.equal(f.live(),'old');
+ assert(!JSON.stringify(result).includes('blob:'));
+ assert.match(result.cover,/\/revision\//);
+ assert.equal(result.cover,result.media[0].url)
+});

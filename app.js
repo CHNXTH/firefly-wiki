@@ -1,3 +1,28 @@
+  const bubbleLayout=compact=>compact?[
+   [-1,.09,.08,.294],[1,.714,.125,.37],[-1,.837,.17,.425],
+   [1,.208,.337,.55],[-1,.09,.566,.75],
+   [-1,.09,.36,.50],[1,.714,.437,.537],[1,.208,.19,.27],
+   [-1,.837,.492,.59],[1,.208,.616,.707]
+  ]:[
+   [-1,.14,.087,.49],[1,.18,.125,.535],[-1,.705,.167,.474],
+   [1,.68,.205,.593],[-1,.14,.56,.745],
+   [-1,.413,.26,.471],[1,.428,.292,.542],[1,.865,.335,.567],
+   [-1,.87,.38,.534],[1,.18,.604,.719]
+  ];
+  const bubbleFills=['--lav','--paper','--paper','--lav','--lime','--lime','--lav','--paper','--lav','--paper'];
+   const bubbleInset=(w,compact,i)=>compact?w*.055:Math.max(w*.057,(w-1190)/2)+[.04,.015,0,.05,.067,-.014,-.012,.145,.124,.07][i]*Math.min(w,1190);
+ const examplePrompts=[
+  '这周哪些项目节点有调整？',
+  '这次变更影响哪些车型？',
+  '为什么用挪威语唤不醒 Lumo？',
+  '能按设计规范做个交互原型吗？',
+  '本月哪些用户反馈值得跟进？',
+  '哪些验证项要重测？',
+  '上次评审定了什么？',
+  '这项功能哪一版上线？',
+  '海外版有哪些差异？',
+  '能帮我整理一份用户 FAQ 吗？'
+ ];
 const $=q=>document.querySelector(q), all=q=>document.querySelectorAll(q);
 const guide=$('.guide').href, auto=guide+'#Qfw2dOw2Go22ukxjJftcCWxInQb';
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
@@ -83,9 +108,12 @@ function renderAnswer(item){
  const dialog=$('#fullAnswer');
  dialog.dataset.kind=item.kind||'text';
  $('#answerTitle').textContent=item.title;
- const nodes=item.body.map(answerParagraph);
+ const nodes=item.formatted?[wikiEditor.read(item.body[0])]:item.body.map(answerParagraph);
  if(item.kind==='table')nodes.splice(1,0,answerTable(item));
  if(item.kind==='image')nodes.splice(1,0,answerFigure(item));
+ if(item.cover&&/^https:\/\//i.test(item.cover)&&!item.media?.some(m=>m.url===item.cover)){
+  const cover=new Image();cover.src=item.cover;cover.alt=item.title;cover.className='case-cover';nodes.unshift(cover)
+ }
  $('#answerBody').replaceChildren(...nodes);
  $('#anima-panel').hidden=item.kind!=='anima'
 }
@@ -184,21 +212,25 @@ all('[data-copy]').forEach(b=>b.onclick=async()=>{
  toast.classList.toggle('near-header',key==='prompt'&&b.getBoundingClientRect().bottom>innerHeight-100);
  toast.textContent=key==='link'?'已复制飞书安装指南链接':key==='update'?'更新指令已复制，发给 Agent 即可更新 Reader。':key==='setup'?'指令已复制。粘贴到任意 Agent，按提示完成配置。':'已复制，请粘贴到 Agent';toast.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>toast.classList.remove('show'),2600)
 });
-const web=$('#knowledge-center').href;
-for(const [title,subtitle,url] of [['macOS 自动配置','含 Reader、飞书与 Kit 入口 · 需 Python 3','downloads/ks-firefly-wiki-setup.zip'],['Reader Skill','仅安装或更新 Reader','downloads/ks-firefly-wiki-reader.zip'],['网页问答','Windows 用户可从这里开始',web],['安装指南','自动配置章节 · 需飞书权限',auto]]){
+async function packageBytes(response){
+ const bytes=new Uint8Array(await response.arrayBuffer());
+ if(bytes[0]===80&&bytes[1]===75)return bytes;
+ return Uint8Array.from(atob(JSON.parse(new TextDecoder().decode(bytes)).data),c=>c.charCodeAt(0))
+}
+for(const [title,subtitle,url] of [['macOS 自动配置','含 Reader、飞书与 Kit 入口 · 需 Python 3','downloads/ks-firefly-wiki-setup.zip'],['Reader Skill','仅安装或更新 Reader','downloads/ks-firefly-wiki-reader.zip'],['安装指南','自动配置章节 · 需飞书权限',auto]]){
  const a=document.createElement('a');a.href=url;const zip=url.endsWith('.zip');
  if(zip){
   a.download=url.split('/').pop();
   if(location.hostname==='fx.nioint.com'){
+   a.href=skillBase+a.download.replace(/\.zip$/,'.json');
    a.onclick=async e=>{
     e.preventDefault();
     $('#downloadError').hidden=true;
     try{
      const name=url.split('/').pop();
-     const response=await fetch(skillBase+name.replace(/\.zip$/,'.json'));
+     const response=await fetch(a.href);
      if(!response.ok)throw Error('download');
-     const pack=await response.json();
-     const bytes=Uint8Array.from(atob(pack.data),c=>c.charCodeAt(0));
+     const bytes=await packageBytes(response);
      const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
      if(digest!==(name.includes('setup')?setupHash:readerHash))throw Error('checksum');
      const objectUrl=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
