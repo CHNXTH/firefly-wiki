@@ -704,7 +704,7 @@ header.capsule::before{inset:9px var(--gutter);border-radius:42px;background:lin
  .footer-inner nav a{padding:5px 0}
 }
 .footer-inner nav a:after{display:none}
-.footer-inner nav a:hover{color:#484b91}
+.footer-inner nav a:hover{color:#484b91;font-weight:600}
 
 /* Installation and question library */
 #install .steps,#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
