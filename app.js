@@ -936,20 +936,35 @@ all('#about .wrap > :is(.tag,h2,.cloud-flow,.principle),#about .story > *,#examp
   const panel = document.getElementById('wikiChat');
   const trigger = document.getElementById('wikiAsk');
   if (!panel || !trigger) return;
-  const expand = document.getElementById('askExpand');
-  expand.addEventListener('click', () => {
-    const large = panel.classList.toggle('expanded');
-    expand.setAttribute('aria-pressed', String(large));
-    expand.setAttribute('aria-label', large ? '还原对话框' : '放大对话框');
-    expand.textContent = large ? '⤡' : '⤢';
+  const viewport = panel.querySelector('.askViewport');
+  const centerChat = () => {
+    if (!panel.classList.contains('full-page') && viewport.clientWidth)
+      viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+  };
+  new ResizeObserver(centerChat).observe(viewport);
+  const layout = document.getElementById('askLayout');
+  const frame = panel.querySelector('iframe');
+  function setLayout(full) {
+    panel.classList.toggle('full-page', full);
+    if (!full) centerChat();
+    layout.setAttribute('aria-pressed', String(full));
+    layout.textContent = full ? '仅对话' : '完整页';
+    layout.title = full ? '返回对话视图' : '登录或显示不完整时查看原页';
+  }
+  // Only a deliberate click may opt into the complete page.
+  layout.addEventListener('click', event => {
+    if (event.isTrusted) setLayout(!panel.classList.contains('full-page'));
   });
+  frame.addEventListener('load', () => setLayout(false));
+  window.addEventListener('pageshow', () => setLayout(false));
   const link = panel.querySelector('a');
   if (!panel.showPopover) {
     trigger.addEventListener('click', () => link.click());
     return;
   }
   panel.addEventListener('beforetoggle', event => {
-    const frame = panel.querySelector('iframe');
-    if (event.newState === 'open' && !frame.hasAttribute('src')) frame.src = link.href;
+    if (event.newState !== 'open') return;
+    setLayout(false);
+    if (!frame.hasAttribute('src')) frame.src = link.href;
   });
 })();

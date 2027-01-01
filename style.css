@@ -883,7 +883,8 @@ body.subpage{overflow:auto;cursor:auto}
 #wikiAsk span{display:none;position:absolute;right:calc(100% + 10px);white-space:nowrap;
  background:var(--ink);color:white;font-size:14px;border-radius:22px;padding:8px 14px}
 #wikiAsk:is(:hover,:focus-visible) span{display:block}
-#wikiChat{display:none;flex-direction:column;background:white;width:min(450px,100vw - 48px);height:min(630px,100dvh - 48px);
+#wikiChat{display:none;flex-direction:column;background:white;width:min(688px,100vw - 48px);height:630px;
+ max-height:calc(100dvh - var(--bar) - 24px - 24px - env(safe-area-inset-bottom));
  border-radius:24px;overflow:hidden}
 #wikiChat:popover-open{display:flex}
 .askBar{display:flex;align-items:center;gap:12px;padding:12px 16px 12px 22px;background:linear-gradient(110deg,var(--lav),#e3f4ff)}
@@ -892,22 +893,16 @@ body.subpage{overflow:auto;cursor:auto}
 .askBar a{font-size:14px;padding:7px 12px;text-decoration:none}
 .askBar button{width:34px;height:34px;font:24px/1 sans-serif;padding:0}
 .askBar :is(a,button):hover{background:var(--lime)}
-.askViewport{position:relative;flex:1;min-height:0;overflow:hidden}
+.askViewport{position:relative;flex:1;min-height:0;overflow:hidden;overflow:clip}
 #wikiChat iframe{position:absolute;inset:0;width:100%;height:100%;border:0;transform-origin:top left}
-@media(min-width:498px){
- #wikiChat:not(.expanded) iframe{width:111.111111%;height:111.111111%;transform:scale(.9)}
-}
-#wikiChat.expanded{width:min(840px,100vw - 48px);height:min(880px,100dvh - 48px)}
-#askExpand{font-size:20px}
 @media(max-width:600px){
- #wikiChat.expanded{inset:0;width:100%;height:100dvh;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
  .askBar strong{min-width:0;font-size:clamp(13px,4vw,15px)}
 }
 @media(max-width:360px){.askBar strong{font-size:13px}.askBar button{width:28px;height:28px}}
 .askHelp{text-align:center;color:var(--muted);font-size:13px;padding:10px;background:var(--paper)}
 @media(max-width:600px){
  #wikiAsk{right:16px;bottom:calc(16px + env(safe-area-inset-bottom))}
- #wikiChat{right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:min(450px,100vw - 32px);height:min(630px,100dvh - 32px - env(safe-area-inset-bottom) - env(safe-area-inset-top))}
+ #wikiChat{right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:calc(100vw - 32px);height:min(630px,100dvh - 32px - env(safe-area-inset-bottom) - env(safe-area-inset-top))}
  .askBar{gap:6px;padding:10px}
  .askBar strong{font-size:15px}
  .askBar a{font-size:12px;padding:6px 8px}
@@ -1016,4 +1011,29 @@ body.subpage{overflow:auto;cursor:auto}
  .askBar{gap:4px;padding:10px 8px}
  .askBar a{padding:6px}
  .askBar button{width:28px;height:28px}
+}
+
+/* The 832px conversation is centered between rails of 53/260 and
+   60/380px. At 1843px all possible content fits x=316..1463. */
+#wikiChat:not(.full-page) .askViewport{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
+#wikiChat:not(.full-page) .askStage{position:relative;width:100%;min-width:688px;height:100%;overflow:clip}
+#wikiChat:not(.full-page) .askViewport iframe{
+ width:1843px;height:calc(100% / .6);transform:scale(.6) translateX(-316px);
+}
+#wikiChat.full-page iframe{width:100%;height:100%;transform:none}
+@media(max-width:497px){
+ #wikiChat{width:calc(100vw - 16px);right:8px}
+}
+.askBar #askLayout{font:inherit;font-size:13px;width:auto;padding:0 9px;white-space:nowrap}
+.askBar{gap:6px}
+@media(max-width:440px){
+ .askBar strong{font-size:0}
+ .askBar strong::after{content:"AI 助手";font-size:14px}
+ .askBar #askLayout{font-size:12px;padding:0 6px}
+}
+@media(min-width:820px){
+ #wikiChat{width:760px}
+ #wikiChat:not(.full-page) .askViewport iframe{
+  width:1816px;height:calc(100% / .68);transform:scale(.68) translateX(-316px)
+ }
 }
