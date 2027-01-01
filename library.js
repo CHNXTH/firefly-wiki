@@ -779,7 +779,9 @@ async function editor(root,session,route){
   function menu(){
    list.replaceChildren(...slots.map((i,position)=>{
     const v=rows[i];
-    const select=button((v.department||v.category||'')+'  '+(v.title||'未命名'),()=>{index=i;show()},index===i?'selected':'');
+    const select=button(v.title||'未命名',()=>{index=i;show()},index===i?'selected':'');
+    if(key==='faq')select.prepend(el('strong','',v.category),' ');
+    else if(v.department||v.category)select.prepend((v.department||v.category)+'  ');
     if(!['faq','notices'].includes(key))return select;
     const line=el('div','sort-row'),handle=button('⠿',()=>{},'grip');
     handle.title='拖动排序，或按 ↑ ↓ 移动';

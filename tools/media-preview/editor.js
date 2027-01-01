@@ -130,6 +130,13 @@
   }
   function editLink(existing){
    remember();
+   if(existing?.closest('.movie'))return;
+   const selection=range?.cloneRange();
+   if(!existing&&selection&&!selection.collapsed){
+    const hits=[...body.querySelectorAll('a')].filter(a=>selection.intersectsNode(a));
+    if(hits.length===1&&selection.toString()===hits[0].textContent)existing=hits[0];
+    else if(hits.length){help.textContent='选区包含已有链接，请先点击该链接编辑或移除。';return}
+   }
    const modal=node('dialog','','inline-link-dialog');
    const heading=node('h3',existing?'编辑链接':'添加链接');
    const fields=node('form'),title=node('input'),url=node('input'),error=node('p');
@@ -142,16 +149,33 @@
    const apply=remove=>{
     const text=title.value.trim();
     if(!remove&&(!text||!secure(url.value.trim()))){error.textContent='请填写链接文字及有效的 HTTPS 地址';return}
-    modal.close();restore();
+    modal.close();range=selection;restore();
     if(existing){
-     const r=document.createRange();r.selectNode(existing);
-     const sel=getSelection();sel.removeAllRanges();sel.addRange(r);range=r
+     if(!body.contains(existing))return;
+     const r=document.createRange();
+     r.selectNodeContents(existing);
+     const sel=getSelection();sel.removeAllRanges();sel.addRange(r);range=r;
+     if(remove){
+      // Replacing selected text can inherit the surrounding link in Chromium.
+      document.execCommand('unlink',false);
+      if(body.contains(existing))existing.replaceWith(...existing.childNodes);
+      sel.collapseToEnd();
+      sync();help.textContent='已移除链接，正文已保留。';return
+     }
+     if(text===existing.textContent){
+      document.execCommand('createLink',false,url.value.trim());
+      if(body.contains(existing))existing.href=url.value.trim();
+      sync();return
+     }
+     r.selectNode(existing);sel.removeAllRanges();sel.addRange(r)
     }
-    if(remove)document.execCommand('insertText',false,existing.textContent);
-    else document.execCommand('insertHTML',false,anchor(url.value.trim(),text).outerHTML);
+    document.execCommand('insertHTML',false,anchor(url.value.trim(),text).outerHTML);
     sync()
    };
-   if(existing)actions.append(btn('取消链接',()=>apply(true)));
+   if(existing){
+    actions.append(btn('移除链接',()=>apply(true)));
+    fields.append(node('small','移除链接只取消跳转，保留原文。'))
+   }
    const ok=node('button','确定','pill navy');ok.type='submit';
    actions.append(btn('取消',()=>modal.close()),ok);
    fields.append(error,actions);fields.onsubmit=e=>{e.preventDefault();apply(false)};
@@ -160,24 +184,23 @@
   }
   function link(video){
    remember();
-   if(textOnly){
+   if(!video){
     const n=range?.commonAncestorContainer;
-    return editLink((n?.nodeType===1?n:n?.parentElement)?.closest('a'))
+    const existing=(n?.nodeType===1?n:n?.parentElement)?.closest('a');
+    return editLink(existing)
    }
-   const label=range?.toString();
-   const url=prompt(video?'粘贴视频链接（HTTPS）':'粘贴跳转链接（HTTPS）')?.trim();
+   const url=prompt('粘贴视频链接（HTTPS）')?.trim();
    if(!url)return;
    if(!secure(url)){help.textContent='请使用有效的 HTTPS 地址';return}
-   if(video)insert(movie(url).outerHTML+'<p><br></p>');
-   else if(label){restore();document.execCommand('createLink',false,url);sync()}
-   else{
-    const text=prompt('链接文字',new URL(url).hostname);if(text)insert(anchor(url,text).outerHTML)
-   }
+   insert(movie(url).outerHTML+'<p><br></p>')
   }
   tools.append(btn('加粗',()=>command('bold')),btn('链接 ↗',()=>link(false)),btn('• 列表',()=>command('insertUnorderedList')),...(textOnly?[]:[btn('图片',()=>linkedImages?insertURL():pick.click()),btn('视频链接',()=>link(true))]),btn('撤销',()=>command('undo')));
   tools.onmousedown=e=>{remember();e.preventDefault()};
   body.addEventListener('click',e=>{
-   if(e.target.closest('a')){e.preventDefault();if(textOnly)editLink(e.target.closest('a'))}
+   const a=e.target.closest('a');
+   if(!a)return;
+   e.preventDefault();
+   if(!a.closest('.movie'))editLink(a)
   });
   body.oninput=sync;body.onkeyup=body.onmouseup=body.onblur=remember;
   body.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();link(false)}};
@@ -199,7 +222,7 @@
   body.onclick=e=>{
    const target=e.target.closest('img,.movie');
    if(!target)return;
-   if(e.target.closest('a'))return;
+   if(e.target.closest('a')&&!target.matches('.movie'))return;
    const remove=btn('移除此素材',()=>{target.remove();sync();help.textContent='已移除'});
    help.replaceChildren(remove)
   };
