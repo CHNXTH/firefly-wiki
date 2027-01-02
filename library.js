@@ -135,7 +135,7 @@ const fallbackFAQ=[
   "publishedVersion": "20261231084911"
  }
 ];
-/*CLOUD_META_START*/const cloudSnapshotMeta={"faqVersion": 52, "faqRevision": "20270102065920-c13574c9", "examplesVersion": 2, "installVersion": 2, "categories": ["快速入门", "使用技巧", "故障排查", "知识检索"], "syncedAt": "2027-01-02 21:14:18"};/*CLOUD_META_END*/
+/*CLOUD_META_START*/const cloudSnapshotMeta={"faqVersion": 53, "faqRevision": "20270102133115-ba38a73a", "examplesVersion": 2, "installVersion": 2, "categories": ["快速入门", "使用技巧", "故障排查", "知识检索"], "syncedAt": "2027-01-02 21:31:36"};/*CLOUD_META_END*/
 const params=new URLSearchParams(location.search),admin=params.has('admin'),question=params.get('question');
 const endpoint='https://fxs.nioint.com/api/functions/run/travis.xie/firefly-wiki-content/';
 const el=(tag,cls='',value='')=>Object.assign(document.createElement(tag),{className:cls,textContent:value});
@@ -571,7 +571,7 @@ async function publishCases(rows,prompts,data,state){
  }));
  const uploaded=await faqCloud.caseImages(items,t=>state.textContent=t);
  const result=await request('examples',{items:uploaded,version:data.version});
- rows.splice(0,rows.length,...uploaded.map(prepareCase));return result
+ rows.splice(0,rows.length,...uploaded.map(prepareCase));return {...result,items:uploaded}
 }
 const steps=Array.from(all('#install > details,.steps article'));
 const defaults={
@@ -730,10 +730,12 @@ function render(){
   const caption=el('div','caption');
   caption.append(el('small','',x.category+(x.url?'  ↗':'')),el('h3','',x.title));
   const cover=visual(x);
-  const views=el('span','view-count');
-  views.title='打开问题的浏览次数';
-  views.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2.5 10 1 12c1.5 2 5.5 7 11 7s9.5-5 11-7c-1.5-2-5.5-7-11-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg>';
-  views.append(el('span','',viewsReady&&counts[x.id]!=null?String(counts[x.id]):'—'));cover.append(views);
+  if(viewsReady&&counts[x.id]!=null){
+   const views=el('span','view-count');
+   views.title='打开问题的浏览次数';
+   views.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2.5 10 1 12c1.5 2 5.5 7 11 7s9.5-5 11-7c-1.5-2-5.5-7-11-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg>';
+   views.append(el('span','',String(counts[x.id])));cover.append(views);
+  }
   if(x.url)a.addEventListener('click',()=>recordView(x.id));
   a.append(cover,caption);return a
  }));
@@ -894,12 +896,26 @@ function syncDefaultsPanel(root){
   }catch(e){status.textContent='拉取失败：'+(e.message||'请检查内网与 FX 登录状态')}
   finally{pullBtn.disabled=false}
  },'pill navy');
+ const mirrorBtn=button('同步免登录云端镜像',async()=>{
+  mirrorBtn.disabled=true;status.textContent='正在同步应用案例与安装方法到免登录云端…';
+  try{
+   const [examples,install]=await Promise.all([request('examples'),request('install')]);
+   const updated=await faqCloud.mirror({
+    ...(examples.items?{examples:{version:examples.version,items:examples.items}}:{}),
+    ...(install.items?{install:{version:install.version,items:install.items}}:{})
+   },t=>status.textContent='同步免登录云端… '+t);
+   snapshot={syncedAt:new Date().toISOString(),faq:updated,examples,install};
+   downloadBtn.disabled=false;renderInfo(snapshot);
+   status.textContent='已同步免登录云端镜像（faq.json 版本 '+updated.version+'），未登录 FX 的内网同事刷新即可看到最新案例与安装方法。'
+  }catch(e){status.textContent='同步失败：'+(e.message||'请检查 FX 登录状态')}
+  finally{mirrorBtn.disabled=false}
+ },'pill grey');
  const copyCmd=button('复制一键同步并发布命令',async()=>{
   const cmd='python3 -B tools/sync_cloud_defaults.py --publish';
   try{await navigator.clipboard.writeText(cmd);status.textContent='已复制命令：'+cmd+'（在项目目录终端运行或发给 Agent 即可同步静态默认数据并发布 FX）'}
   catch{prompt('复制同步命令',cmd)}
  },'pill grey');
- actions.append(pullBtn,downloadBtn,copyCmd);
+ actions.append(pullBtn,mirrorBtn,downloadBtn,copyCmd);
  panel.append(
   el('h3','','同步云端默认数据'),
   el('p','','把 FX 云端的全部最新数据（站点文案、FAQ、公告、应用案例、安装方法）写回网页静态默认数据，确保未连接云端或访问 GitHub 页面时也展示最新内容。'),
@@ -977,7 +993,13 @@ async function editor(root,session,route){
     if(key==='faq'){try{await viewRequest('/catalog',{ids:saved.items.map(x=>x.id)})}catch{state.textContent='内容已发布，浏览量目录同步失败，请重新打开后台重试';data.revision=saved.revision;rows=saved.items;dirty=false;show();return}}
     data.revision=saved.revision;rows=key==='notices'?saved.notices:saved.items;show()}
    if(key==='faq'&&saved.categories)categoryNames=saved.categories;
-   data.version=saved.version;dirty=false;state.textContent=(trial?'草稿已保存 · 版本 ':'已发布 · 版本 ')+saved.version
+   let mirrorNote='';
+   if(!trial&&session?.role==='owner'&&(key==='examples'||key==='install')){
+    try{
+     await faqCloud.mirror({[key]:{version:saved.version,items:key==='examples'?saved.items:rows}},t=>state.textContent='同步免登录云端… '+t);
+    }catch{mirrorNote='（免登录镜像待同步，可在「同步默认数据」重试）'}
+   }
+   data.version=saved.version;dirty=false;state.textContent=(trial?'草稿已保存 · 版本 ':'已发布 · 版本 ')+saved.version+mirrorNote
   }catch(e){state.textContent=e.message}
   finally{if(bubbles)bubbles.inert=false;grid.inert=false;categoryPanel.inert=false;save.disabled=false}
  },'pill navy');
@@ -1244,8 +1266,19 @@ if(admin||question){
 }else{
  render();
  if(trial||location.hostname==='fx.nioint.com'){
-  for(const [key,apply] of Object.entries({faq:a=>{items=a;render();loadViews()},examples:applyCases,install:applySteps})){
-   request(key).then(d=>{if(key==='faq'){applySettings(d.settings);faqRevision=(d.revision||'').slice(0,14);categories=faqCloud.categoriesFor(d)}if(d.items)apply(d.items)}).catch(()=>console.warn('使用站点内置内容',key))
+  const applied={examples:-1,install:-1};
+  const applyNewer=(key,d,apply)=>{
+   if(!d?.items||!Number.isInteger(d.version)||d.version<=applied[key])return;
+   applied[key]=d.version;apply(d.items)
+  };
+  request('faq').then(d=>{
+   applySettings(d.settings);faqRevision=(d.revision||'').slice(0,14);categories=faqCloud.categoriesFor(d);
+   if(d.items){items=d.items;render();loadViews()}
+   applyNewer('examples',d.examples,applyCases);
+   applyNewer('install',d.install,applySteps);
+  }).catch(()=>console.warn('使用站点内置内容','faq'));
+  for(const [key,apply] of Object.entries({examples:applyCases,install:applySteps})){
+   request(key).then(d=>applyNewer(key,d,apply)).catch(()=>{})
   }
  }
 }

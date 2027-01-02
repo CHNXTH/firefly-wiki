@@ -54,7 +54,7 @@
   check(new Set(categories).size===categories.length,'分类名称不能重复');
   check(rows.every(x=>categories.includes(x.category)),'每个问题都需要有效分类')
  }
- async function publish(rows,previous,progress,notices=previous.notices||[],categories=categoriesFor({...previous,items:rows}),settings=previous.settings){
+ async function publish(rows,previous,progress,notices=previous.notices||[],categories=categoriesFor({...previous,items:rows}),settings=previous.settings,mirrors){
   validateCategories(categories,rows);
   for(const [i,x] of rows.entries()){
    check(x.title.trim()&&x.category&&(x.body.trim()||x.media.length||x.url),'请补全第 '+(i+1)+' 条问题');
@@ -78,6 +78,8 @@
   }
   const doc={version:previous.version+1,revision:version,items:JSON.parse(json),categories:[...categories]};
   if(settings||original.settings)doc.settings=settings||original.settings;
+  if(mirrors?.examples||original.examples)doc.examples=mirrors?.examples||original.examples;
+  if(mirrors?.install||original.install)doc.install=mirrors?.install||original.install;
   let noticeJSON=JSON.stringify(notices);
   for(const [url,{name}] of files)noticeJSON=noticeJSON.replaceAll(url,prefix+name);
   doc.notices=JSON.parse(noticeJSON);
@@ -138,5 +140,9 @@
   }
   return JSON.parse(raw)
  }
- window.faqCloud={caseImages,load,publish,stage,categoriesFor,validateCategories,authorize:async()=>check((await api('current-user')).username===owner,'仅限本人管理'),has:url=>files.has(url)}
+ async function mirror(mirrors,progress=()=>{}){
+  const latest=await load();
+  return publish(latest.items,latest,progress,latest.notices||[],latest.categories||categoriesFor(latest),latest.settings,mirrors)
+ }
+ window.faqCloud={caseImages,load,mirror,publish,stage,categoriesFor,validateCategories,authorize:async()=>check((await api('current-user')).username===owner,'仅限本人管理'),has:url=>files.has(url)}
 })();

@@ -455,8 +455,8 @@ def update_index_html(faq: dict, install: dict) -> None:
             'assistant.iframe',
         )
 
-    # 7. Refresh cache-busting query params for cases.js, library.js, notices.js
-    for fname in ('cases.js', 'library.js', 'notices.js'):
+    # 7. Refresh cache-busting query params for cases.js, faq-cloud.js, library.js, notices.js
+    for fname in ('cases.js', 'faq-cloud.js', 'library.js', 'notices.js'):
         tag = hashlib.sha256((ROOT / fname).read_bytes()).hexdigest()[:12]
         doc = replace_one(
             doc,

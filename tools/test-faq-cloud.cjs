@@ -100,3 +100,38 @@ test('case upload returns immutable URLs without switching FAQ latest',async()=>
  assert.match(result.cover,/\/revision\//);
  assert.equal(result.cover,result.media[0].url)
 });
+test('assistant zoom is persisted and retained across content changes',async()=>{
+ const {cloud}=fixture();
+ const settings={assistant:{zoom:'85',name:'知识助手'}};
+ const d=await cloud.publish([], {...prev,settings},()=>{});
+ assert.equal(d.settings.assistant.zoom,'85');
+ assert.equal(d.settings.assistant.name,'知识助手');
+});
+test('assistant default layout is persisted with zoom',async()=>{
+  const {cloud}=fixture();
+  const settings={assistant:{layout:'full',zoom:'85'}};
+  const d=await cloud.publish([], {...prev,settings},()=>{});
+  assert.equal(d.settings.assistant.layout,'full');
+  assert.equal(d.settings.assistant.zoom,'85');
+});
+test('assistant viewport crop settings survive cloud publishing',async()=>{
+  const {cloud}=fixture();
+  const settings={assistant:{layout:'conversation',cropTop:'72',cropLeft:'60',sizeWidth:'960',sizeHeight:'640'}};
+  const d=await cloud.publish([], {...prev,settings},()=>{});
+  assert.equal(d.settings.assistant.cropTop,'72');
+  assert.equal(d.settings.assistant.cropLeft,'60');
+  assert.equal(d.settings.assistant.sizeWidth,'960');
+  assert.equal(d.settings.assistant.sizeHeight,'640');
+});
+test('mirrored examples and install persist across unrelated FAQ edits',async()=>{
+  const {cloud}=fixture();
+  const ex={version:2,items:[{department:'产品体验',title:'案例A',question:'q',summary:'s',body:['b']}]};
+  const inst={version:3,items:[{title:'安装',body:'说明'}]};
+  const d1=await cloud.mirror({examples:ex,install:inst},()=>{});
+  assert.equal(d1.examples.version,2);
+  assert.equal(d1.install.version,3);
+  const d2=await cloud.publish([await article(cloud)],d1,()=>{});
+  assert.equal(d2.examples.version,2);
+  assert.equal(d2.examples.items[0].title,'案例A');
+  assert.equal(d2.install.version,3);
+});
