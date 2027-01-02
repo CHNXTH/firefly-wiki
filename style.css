@@ -952,8 +952,8 @@ body.subpage{overflow:auto;cursor:auto}
   }
   #wikiChat[popover]:popover-open{
    --zoom:600ms;
-   --wrap:760ms;
-   --lead:240ms;
+   --wrap:1080ms;
+   --lead:220ms;
    opacity:1;transform:translateZ(0) scale(1);pointer-events:auto;
    transition:transform var(--zoom) cubic-bezier(.42,0,.24,1.105),
     opacity 185ms ease-in-out,
@@ -1240,15 +1240,15 @@ body.subpage{overflow:auto;cursor:auto}
 
 @media(min-width:1024px) and (prefers-reduced-motion:no-preference){
  #wikiChat[popover]:popover-open::before{
-  box-shadow:inset 0 0 18px 5px #e4fa5999,inset 0 0 42px 6px #e4fa5938;
-  animation:askLightPass .76s cubic-bezier(.35,0,.25,1) 240ms both;
+  box-shadow:inset 0 0 20px 5px #e4fa59b8,inset 0 0 46px 7px #e4fa594d;
+  animation:askLightPass var(--wrap) cubic-bezier(.35,0,.25,1) var(--lead) both;
   mask-image:linear-gradient(90deg,transparent,#000 46%,#000 54%,transparent);
   mask-size:250% 100%;mask-position:50% 50%
  }
 }
 @keyframes askLightPass{
  0%{mask-position:0% 50%;opacity:0}
- 30%,62%{opacity:.86}
+ 27%,68%{opacity:1}
  100%{mask-position:100% 50%;opacity:0}
 }
 
