@@ -2,55 +2,140 @@
 const trial=location.hostname==='127.0.0.1'&&window.wikiEditor;
 const fallbackFAQ=[
  {
+  "body": "Firefly Wiki 提供网页、飞书机器人和 Agent 三种使用方式，均按本人权限访问同一套知识。\n\n• 网页端：打开知识中心即可提问，适合快速查询概念、核对原文。\n\n• 飞书机器人：在会话中 @机器人提问，适合团队讨论时随手查证。\n\n• Agent：调用 $ks-firefly-wiki-reader 后提问，适合多轮核对、查看原图和表格、读取会议逐字稿，或将结果整理成 PPT、网页、图表和交互演示。",
+  "category": "快速入门",
   "id": "start",
-  "category": "快速入门",
+  "media": [
+   {
+    "type": "image",
+    "url": "https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20270101055800-2c415521/d7b30e82-646a-438c-8fbd-1238e8bf6398.png"
+   },
+   {
+    "type": "image",
+    "url": "https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20261231064042-06b2d4e8/85c033eb-8c4b-4a3f-b190-28890e3b814e.png"
+   },
+   {
+    "type": "image",
+    "url": "https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20261231064042-06b2d4e8/6f299a61-7197-4759-acd5-0ac79297549f.png"
+   },
+   {
+    "type": "image",
+    "url": "https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20261231064042-06b2d4e8/02e1c7fd-83b1-4e23-a430-befef0c4ab5a.png"
+   }
+  ],
   "title": "有哪些使用方式？该怎么选？",
-  "body": "Firefly Wiki 提供网页、飞书机器人和 Agent 三种使用方式，均按本人权限访问同一套知识。\n• 网页端：打开知识中心即可提问，适合快速查询概念、核对原文。\n• 飞书机器人：在会话中 @机器人提问，适合团队讨论时随手查证。\n• Agent：调用 $ks-firefly-wiki-reader 后提问，适合多轮核对、查看原图和表格、读取会议逐字稿，或将结果整理成 PPT、网页、图表和交互演示。",
-  "media": []
+  "rich": "<p class=\"\">Firefly Wiki 提供网页、飞书机器人和 Agent 三种使用方式，均按本人权限访问同一套知识。</p><img class=\"\" src=\"https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20270101055800-2c415521/d7b30e82-646a-438c-8fbd-1238e8bf6398.png\" alt=\"正文插图\"><p class=\"\">• 网页端：打开知识中心即可提问，适合快速查询概念、核对原文。</p><img class=\"\" src=\"https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20261231064042-06b2d4e8/85c033eb-8c4b-4a3f-b190-28890e3b814e.png\" alt=\"正文插图\"><p class=\"\">• 飞书机器人：在会话中 @机器人提问，适合团队讨论时随手查证。</p><img class=\"\" src=\"https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20261231064042-06b2d4e8/6f299a61-7197-4759-acd5-0ac79297549f.png\" alt=\"正文插图\"><p class=\"\">• Agent：调用 $ks-firefly-wiki-reader 后提问，适合多轮核对、查看原图和表格、读取会议逐字稿，或将结果整理成 PPT、网页、图表和交互演示。</p><img class=\"\" src=\"https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20261231064042-06b2d4e8/02e1c7fd-83b1-4e23-a430-befef0c4ab5a.png\" alt=\"正文插图\"><br class=\"\">",
+  "publishedVersion": "20261231084911"
  },
  {
+  "body": "知识中心覆盖 firefly 事业部维护的飞书 Wiki（空间 ID 200671，code firefly_wiki），包括产品 PRD、交互与视觉规范、Figma 资料、项目及版本规划、周会与评审纪要、决策记录、用户反馈和运营复盘等。\n\n知识中心每天同步 Firefly 飞书知识库，通常在 24 小时内完成内容更新。人工整理的知识节点约每周更新一次。核对最新内容或现行条款时，请以本人有权访问的飞书原文为准。",
+  "category": "知识检索",
   "id": "scope",
-  "category": "知识检索",
-  "title": "知识中心可以检索哪些资料？",
-  "body": "知识中心覆盖 firefly 事业部维护的飞书 Wiki（空间 ID 200671，code firefly_wiki），包括产品 PRD、交互与视觉规范、Figma 资料、项目及版本规划、周会与评审纪要、决策记录、用户反馈和运营复盘等。\n知识中心每天同步 Firefly 飞书知识库，通常在 24 小时内完成内容更新。人工整理的知识节点约每周更新一次。核对最新内容或现行条款时，请以本人有权访问的飞书原文为准。",
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "url": "https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20270101055930-58b3a6b1/7e5b29e0-79e3-4a2f-81af-65cf7f3cfb67.png"
+   }
+  ],
+  "title": "可以检索到哪些资料？",
+  "publishedVersion": "20261231084911",
+  "rich": "<img class=\"\" src=\"https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20270101055930-58b3a6b1/7e5b29e0-79e3-4a2f-81af-65cf7f3cfb67.png\" alt=\"正文插图\"><br class=\"\"><p class=\"\">知识中心覆盖 firefly 事业部维护的飞书 Wiki（空间 ID 200671，code firefly_wiki），包括产品 PRD、交互与视觉规范、Figma 资料、项目及版本规划、周会与评审纪要、决策记录、用户反馈和运营复盘等。</p><p class=\"\">知识中心每天同步 Firefly 飞书知识库，通常在 24 小时内完成内容更新。人工整理的知识节点约每周更新一次。核对最新内容或现行条款时，请以本人有权访问的飞书原文为准。</p>"
  },
  {
-  "id": "ask",
+  "body": "调用 $ks-firefly-wiki-reader 后，直接描述问题即可。补充模块名、版本号、时间范围或文档标题，有助于缩小检索范围。\n\n• 对比最近两次项目周会，哪些里程碑有调整？请附会议纪要。\n\n• BL230 AI 推歌目前是什么状态？能作为已上线能力引用吗？\n\n• 用户反馈中哪些已有研发票？请按处理状态分类。\n\n知道文档标题或知识 ID 时，可以直接提供。需要核对图片、表格或会议讨论，也可以在问题中说明。",
   "category": "使用技巧",
+  "id": "ask",
+  "media": [
+   {
+    "type": "image",
+    "url": "https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20270101055930-58b3a6b1/146eb79f-93d2-4ec2-bff5-cbb096160ed6.png"
+   }
+  ],
   "title": "怎样提问才能更准确地找到资料？",
-  "body": "调用 $ks-firefly-wiki-reader 后，直接描述问题即可。补充模块名、版本号、时间范围或文档标题，有助于缩小检索范围。\n• 对比最近两次项目周会，哪些里程碑有调整？请附会议纪要。\n• BL230 AI 推歌目前是什么状态？能作为已上线能力引用吗？\n• 用户反馈中哪些已有研发票？请按处理状态分类。\n知道文档标题或知识 ID 时，可以直接提供。需要核对图片、表格或会议讨论，也可以在问题中说明。",
-  "media": []
+  "publishedVersion": "20261231084911",
+  "rich": "<img class=\"\" src=\"https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20270101055930-58b3a6b1/146eb79f-93d2-4ec2-bff5-cbb096160ed6.png\" alt=\"正文插图\"><p class=\"\">调用 $ks-firefly-wiki-reader 后，直接描述问题即可。补充模块名、版本号、时间范围或文档标题，有助于缩小检索范围。</p><p class=\"\">• 对比最近两次项目周会，哪些里程碑有调整？请附会议纪要。</p><p class=\"\">• BL230 AI 推歌目前是什么状态？能作为已上线能力引用吗？</p><p class=\"\">• 用户反馈中哪些已有研发票？请按处理状态分类。</p><p class=\"\">知道文档标题或知识 ID 时，可以直接提供。需要核对图片、表格或会议讨论，也可以在问题中说明。</p>"
  },
  {
-  "id": "source",
+  "body": "回答基于 firefly Wiki 中可核验的资料，并尽可能附上原文链接、文档版本和适用范围。点击来源链接即可核对。\n\n回答会区分已发布、规划、开发中（WIP）、评审方案和待确认等状态。PRD、设计稿和会议讨论不能单独证明功能已上线。来源存在差异时，回答会说明差异及所依据的材料。",
   "category": "知识检索",
+  "id": "source",
+  "media": [
+   {
+    "type": "image",
+    "url": "https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20270101060053-976f894a/ba2d44cf-ffa3-4ce9-a106-91183634e952.png"
+   }
+  ],
   "title": "如何核实回答并找到原文？",
-  "body": "回答基于 firefly Wiki 中可核验的资料，并尽可能附上原文链接、文档版本和适用范围。点击来源链接即可核对。\n回答会区分已发布、规划、开发中（WIP）、评审方案和待确认等状态。PRD、设计稿和会议讨论不能单独证明功能已上线。来源存在差异时，回答会说明差异及所依据的材料。",
-  "media": []
+  "publishedVersion": "20261231084911",
+  "rich": "<img class=\"\" src=\"https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20270101060053-976f894a/ba2d44cf-ffa3-4ce9-a106-91183634e952.png\" alt=\"正文插图\"><p class=\"\">回答基于 firefly Wiki 中可核验的资料，并尽可能附上原文链接、文档版本和适用范围。点击来源链接即可核对。</p><p class=\"\">回答会区分已发布、规划、开发中（WIP）、评审方案和待确认等状态。PRD、设计稿和会议讨论不能单独证明功能已上线。来源存在差异时，回答会说明差异及所依据的材料。</p>"
  },
  {
-  "id": "access",
+  "body": "读取这些内容需要有效的本人飞书会话。可通过 Setup 或按提示扫码恢复登录和导出会话，通常无需重装 Skill。会话有效时无需重复扫码。\n\n多维表格和电子表格转换为 Markdown 后，格式、公式或图片可能有所变化。重要数据请与原表核对，画板等内容可在飞书中查看。若未授权飞书，仍可在已有权限范围内检索知识中心。",
   "category": "故障排查",
-  "title": "为什么打不开知识中心，或搜不到资料？",
-  "body": "建议依次检查网络、权限和同步情况。\n• 公司网络：连接 NIO 内网或通过飞连 VPN 接入，使用统一 PAC 代理。\n• 本人权限：使用本人账号完成 KS SSO，并确认已获得空间只读权限。飞书集成节点同步原文权限，人工整理节点按部门授权管理。搜索到线索后，仍需具备原文访问权限。\n• 同步与检索：刚更新的资料可能尚未同步。可尝试更换关键词、输入准确标题，或直接核对飞书原文。\n网络故障、权限不足或检索无结果时，系统不会反复触发登录。请按对应原因处理。",
-  "media": []
- },
- {
   "id": "media",
-  "category": "故障排查",
+  "media": [
+   {
+    "type": "image",
+    "url": "https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20270101060114-445d7c4c/cc2b6009-06e1-4b52-a759-8ecbf3cb8988.png"
+   }
+  ],
   "title": "Agent 读不到飞书图片、表格或会议记录怎么办？",
-  "body": "读取这些内容需要有效的本人飞书会话。可通过 Setup 或按提示扫码恢复登录和导出会话，通常无需重装 Skill。会话有效时无需重复扫码。\n多维表格和电子表格转换为 Markdown 后，格式、公式或图片可能有所变化。重要数据请与原表核对，画板等内容可在飞书中查看。若未授权飞书，仍可在已有权限范围内检索知识中心。",
-  "media": []
+  "publishedVersion": "20261231084911",
+  "rich": "<img class=\"\" src=\"https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20270101060114-445d7c4c/cc2b6009-06e1-4b52-a759-8ecbf3cb8988.png\" alt=\"正文插图\"><br class=\"\"><p class=\"\">读取这些内容需要有效的本人飞书会话。可通过 Setup 或按提示扫码恢复登录和导出会话，通常无需重装 Skill。会话有效时无需重复扫码。</p><p class=\"\">多维表格和电子表格转换为 Markdown 后，格式、公式或图片可能有所变化。重要数据请与原表核对，画板等内容可在飞书中查看。若未授权飞书，仍可在已有权限范围内检索知识中心。</p>"
  },
  {
-  "id": "agent",
+  "body": "建议依次检查网络、权限和同步情况。\n\n• 公司网络：连接 NIO 内网或通过飞连 VPN 接入，使用统一 PAC 代理。\n\n• 本人权限：使用本人账号完成 KS SSO，并确认已获得空间只读权限。飞书集成节点同步原文权限，人工整理节点按部门授权管理。搜索到线索后，仍需具备原文访问权限。\n\n• 同步与检索：刚更新的资料可能尚未同步。可尝试更换关键词、输入准确标题，或直接核对飞书原文。\n\n网络故障、权限不足或检索无结果时，系统不会反复触发登录。请按对应原因处理。",
+  "category": "故障排查",
+  "id": "access",
+  "media": [
+   {
+    "type": "image",
+    "url": "https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20270101060053-976f894a/f8e35ce1-b254-4b88-adf9-159c483415ff.png"
+   }
+  ],
+  "title": "为什么打不开知识中心，或搜不到资料？",
+  "publishedVersion": "20261231084911",
+  "rich": "<img class=\"\" src=\"https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20270101060053-976f894a/f8e35ce1-b254-4b88-adf9-159c483415ff.png\" alt=\"正文插图\"><p class=\"\">建议依次检查网络、权限和同步情况。</p><p class=\"\">• 公司网络：连接 NIO 内网或通过飞连 VPN 接入，使用统一 PAC 代理。</p><p class=\"\">• 本人权限：使用本人账号完成 KS SSO，并确认已获得空间只读权限。飞书集成节点同步原文权限，人工整理节点按部门授权管理。搜索到线索后，仍需具备原文访问权限。</p><p class=\"\">• 同步与检索：刚更新的资料可能尚未同步。可尝试更换关键词、输入准确标题，或直接核对飞书原文。</p><p class=\"\">网络故障、权限不足或检索无结果时，系统不会反复触发登录。请按对应原因处理。</p>"
+ },
+ {
+  "body": "网页端适合快速查资料、核对原文。需要结合图片、表格和会议逐字稿开展多轮核对，或继续制作 PPT、网页、数据图表和交互演示时，可以在本地 Agent 中调用 $ks-firefly-wiki-reader。\n\n网页端、飞书机器人和 Agent 使用同一套知识与权限体系，可按任务选择入口。",
   "category": "快速入门",
+  "id": "agent",
+  "media": [
+   {
+    "type": "image",
+    "url": "https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20270101060326-d13e2df7/b986c0fe-5429-4732-b4da-b1c973b18d5a.png"
+   }
+  ],
   "title": "网页端和本地 Agent 有什么区别？",
-  "body": "网页端适合快速查资料、核对原文。需要结合图片、表格和会议逐字稿开展多轮核对，或继续制作 PPT、网页、数据图表和交互演示时，可以在本地 Agent 中调用 $ks-firefly-wiki-reader。\n网页端、飞书机器人和 Agent 使用同一套知识与权限体系，可按任务选择入口。",
-  "media": []
+  "publishedVersion": "20261231084911",
+  "rich": "<img class=\"\" src=\"https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20270101060326-d13e2df7/b986c0fe-5429-4732-b4da-b1c973b18d5a.png\" alt=\"正文插图\"><p class=\"\">网页端适合快速查资料、核对原文。需要结合图片、表格和会议逐字稿开展多轮核对，或继续制作 PPT、网页、数据图表和交互演示时，可以在本地 Agent 中调用 $ks-firefly-wiki-reader。</p><p class=\"\">网页端、飞书机器人和 Agent 使用同一套知识与权限体系，可按任务选择入口。</p>"
+ },
+ {
+  "id": "4b643013-9943-49ce-b855-f323a9296a17",
+  "category": "使用技巧",
+  "title": "如何修复Codex重连问题",
+  "body": "将下述Prompt发给你的Codex\n\n帮我排查并修复 Codex Desktop 一直 Reconnecting 的问题。检查网络和本地代理，确认实际代理协议及端口。若需要代理，请备份现有配置，按当前版本支持的方式设置 HTTP_PROXY 和 HTTPS_PROXY，保留其他配置。验证连接，并说明修改内容及是否需要重启 Codex。",
+  "media": [
+   {
+    "type": "image",
+    "url": "https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20261231081052-c36d8bf4/5c57860d-de11-4e9c-bd4a-18ec8e4a40ba.png"
+   }
+  ],
+  "rich": "<b class=\"\">将下述Prompt发给你的Codex</b><br class=\"\"><ul class=\"\"><li class=\"\">帮我排查并修复 Codex Desktop 一直 Reconnecting 的问题。检查网络和本地代理，确认实际代理协议及端口。若需要代理，请备份现有配置，按当前版本支持的方式设置 HTTP_PROXY 和 HTTPS_PROXY，保留其他配置。验证连接，并说明修改内容及是否需要重启 Codex。</li></ul><div class=\"\"><img class=\"\" src=\"https://fx.nioint.com/agent-pages/user/travis.xie/firefly-wiki-library/revision/20261231081052-c36d8bf4/5c57860d-de11-4e9c-bd4a-18ec8e4a40ba.png\" alt=\"正文插图\"><br class=\"\"></div>",
+  "publishedVersion": "20261231084911"
+ },
+ {
+  "id": "3ddc3b01-b996-4b3e-b688-c308136c9259",
+  "category": "使用技巧",
+  "title": "与NIO Chat的区别",
+  "body": "更新中",
+  "media": [],
+  "rich": "更新中<p class=\"\"></p>",
+  "publishedVersion": "20261231084911"
  }
 ];
+/*CLOUD_META_START*/const cloudSnapshotMeta={"faqVersion": 52, "faqRevision": "20270102065920-c13574c9", "examplesVersion": 2, "installVersion": 2, "categories": ["快速入门", "使用技巧", "故障排查", "知识检索"], "syncedAt": "2027-01-02 21:14:18"};/*CLOUD_META_END*/
 const params=new URLSearchParams(location.search),admin=params.has('admin'),question=params.get('question');
 const endpoint='https://fxs.nioint.com/api/functions/run/travis.xie/firefly-wiki-content/';
 const el=(tag,cls='',value='')=>Object.assign(document.createElement(tag),{className:cls,textContent:value});
@@ -514,10 +599,6 @@ async function request(key,payload){
   const login=new URL(data.extra.loginPath,endpoint);
   if(login.origin===new URL(endpoint).origin){
    const err=new Error('请登录 FX 后重新打开本页');err.login=login.href;
-   if(!admin&&!$('#fxLogin')){
-    const link=Object.assign(el('a','feedback','登录 FX 查看最新内容 ↗'),{id:'fxLogin',href:err.login});
-    ($('#faq h2')||document.body).after(link)
-   }
    throw err
   }
  }
@@ -576,8 +657,8 @@ function visual(x){
 }
 const desktop=matchMedia('(min-width:901px)');
 const pageSize=()=>desktop.matches?8:6;
-let categories=faqCloud.categoriesFor({items:defaults.faq});
-let faqRevision='',items=defaults.faq,limit=pageSize(),topic='全部',sort='default',counts={},viewsReady=false;
+let categories=faqCloud.categoriesFor({categories:cloudSnapshotMeta.categories,items:defaults.faq});
+let faqRevision=(cloudSnapshotMeta.faqRevision||'').slice(0,14),items=defaults.faq,limit=pageSize(),topic='全部',sort='default',counts={},viewsReady=false;
 const viewRequest=async(path,body,keepalive=false)=>{
  const r=await fetch(endpoint+'views'+path,{credentials:'include',keepalive,headers:{'x-fx-fn':'2',...(body?{'Content-Type':'application/json'}:{})},method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(12000)});
  if(!r.ok)throw Error('浏览量暂不可用');
@@ -772,10 +853,66 @@ function startTabs(root,session,reauth){
  window.addEventListener('popstate',()=>open(readKey(),'history'),{signal:events.signal});
  open(readKey(),'initial')
 }
+function syncDefaultsPanel(root){
+ const panel=el('section','team-panel'),status=el('p','','');
+ status.role='status';
+ const meta=typeof cloudSnapshotMeta==='object'&&cloudSnapshotMeta?cloudSnapshotMeta:{};
+ const info=el('div',''),actions=el('div','team-row');
+ let snapshot=null;
+ const renderInfo=cloud=>{
+  info.replaceChildren();
+  const rows=[
+   ['常见问题 / 公告 / 站点配置','v'+(meta.faqVersion??'—')+(meta.faqRevision?' ('+meta.faqRevision+')':''),cloud?'v'+cloud.faq.version+' ('+cloud.faq.revision+') · '+cloud.faq.items.length+' 条 FAQ · '+(cloud.faq.notices||[]).length+' 条公告':'点击「拉取最新云端数据」检查'],
+   ['应用案例 & 气泡文案','v'+(meta.examplesVersion??'—'),cloud?'v'+cloud.examples.version+' · '+(cloud.examples.items||[]).length+' 条案例':'待拉取'],
+   ['安装方法','v'+(meta.installVersion??'—'),cloud?'v'+cloud.install.version+' · '+(cloud.install.items||[]).length+' 项':'待拉取']
+  ];
+  info.append(el('h3','','内置默认数据版本（上次同步：'+(meta.syncedAt||'未知')+'）'));
+  for(const [name,localVer,cloudVer] of rows){
+   const row=el('div','team-row team-person');
+   row.append(el('strong','',name),el('span','','内置 '+localVer+'　→　云端 '+cloudVer));
+   info.append(row)
+  }
+ };
+ const downloadBtn=button('下载云端快照 JSON',()=>{
+  if(!snapshot)return;
+  const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=Object.assign(document.createElement('a'),{href:url,download:'cloud-snapshot.json'});
+  a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  status.textContent='已下载 cloud-snapshot.json，可在本地运行 python3 -B tools/sync_cloud_defaults.py --snapshot cloud-snapshot.json --publish'
+ },'pill grey');
+ downloadBtn.disabled=true;
+ const pullBtn=button('拉取最新云端数据',async()=>{
+  pullBtn.disabled=true;status.textContent='正在拉取全部云端数据…';
+  try{
+   const [faq,examples,install]=await Promise.all([faqCloud.load(),request('examples'),request('install')]);
+   snapshot={syncedAt:new Date().toISOString(),faq,examples,install};
+   downloadBtn.disabled=false;
+   renderInfo(snapshot);
+   const changed=faq.revision!==meta.faqRevision||examples.version!==meta.examplesVersion||install.version!==meta.installVersion;
+   status.textContent=changed?'已拉取最新云端数据：检测到云端有新版本，可下载快照或复制命令在本地同步并发布。':'已拉取最新云端数据：当前内置默认数据与云端完全一致。'
+  }catch(e){status.textContent='拉取失败：'+(e.message||'请检查内网与 FX 登录状态')}
+  finally{pullBtn.disabled=false}
+ },'pill navy');
+ const copyCmd=button('复制一键同步并发布命令',async()=>{
+  const cmd='python3 -B tools/sync_cloud_defaults.py --publish';
+  try{await navigator.clipboard.writeText(cmd);status.textContent='已复制命令：'+cmd+'（在项目目录终端运行或发给 Agent 即可同步静态默认数据并发布 FX）'}
+  catch{prompt('复制同步命令',cmd)}
+ },'pill grey');
+ actions.append(pullBtn,downloadBtn,copyCmd);
+ panel.append(
+  el('h3','','同步云端默认数据'),
+  el('p','','把 FX 云端的全部最新数据（站点文案、FAQ、公告、应用案例、安装方法）写回网页静态默认数据，确保未连接云端或访问 GitHub 页面时也展示最新内容。'),
+  el('p','','说明：浏览器端无法直接修改本地代码仓库或推送 GitHub（前端不保存 GitHub 密钥，且 GitHub 无法直连 NIO 内网）。请在此核对或导出云端快照，并在本地项目目录执行同步命令完成 FX 与 GitHub 更新。'),
+  actions,status,info
+ );
+ renderInfo(null);
+ root.append(panel)
+}
 async function editor(root,session,route){
  const names=trial?{examples:'应用案例',install:'安装方法',faq:'常见问题'}:session?.role==='publisher'?{examples:'应用案例',install:'安装方法'}:{
   header:'顶部导航栏',home:'首页',about:'认识 Wiki',examples:'应用案例',install:'安装方法',faq:'常见问题',assistant:'问答助手',footer:'页脚栏',
-  members:'成员管理'+(session.pending.length?' ('+session.pending.length+')':'')
+  members:'成员管理'+(session.pending.length?' ('+session.pending.length+')':''),sync:'同步默认数据'
  };
  const key=route.key==='notices'&&names.header?'notices':Object.hasOwn(names,route.key)?route.key:trial?'faq':Object.keys(names)[0];
  const parent=key==='notices'?'header':key;
@@ -795,8 +932,9 @@ async function editor(root,session,route){
  }
  if(!nav.isConnected)root.replaceChildren(Object.assign(el('a','back','←  firefly Wiki'),{href:'?view=home'}),el('h1'),nav);
  while(nav.nextSibling)nav.nextSibling.remove();
- root.querySelector('h1').textContent=key==='members'?'成员管理':trial?'内容管理 · 本地试用':'内容管理';
+ root.querySelector('h1').textContent=key==='members'?'成员管理':key==='sync'?'同步默认数据':trial?'内容管理 · 本地试用':'内容管理';
  if(key==='members'){document.title='成员管理 · firefly Wiki';return team(root,nav,session)}
+ if(key==='sync'){document.title='同步默认数据 · firefly Wiki';return syncDefaultsPanel(root)}
  if(parent==='header'){
   const sub=el('div','sub-tabs');
   for(const [id,text] of [['header','导航与按钮'],['notices','更新公告']])
@@ -1073,7 +1211,7 @@ if(admin||question){
       if(url.origin!==new URL(endpoint).origin||url.pathname!=='/api/account/login'||url.username||url.password)throw Error();
       const back=new URL('?admin',location.href);
       const section=new URLSearchParams(location.search).get('section');
-      if(['header','home','about','examples','install','faq','notices','assistant','footer','members'].includes(section))back.searchParams.set('section',section);
+      if(['header','home','about','examples','install','faq','notices','assistant','footer','members','sync'].includes(section))back.searchParams.set('section',section);
       url.searchParams.set('redirect_to',back.href);
       const panel=gate('管理后台','使用公司账号登录，完成后将自动返回此页。');
       panel.append(Object.assign(el('a','pill navy','使用 NIO SSO 登录'),{href:url.href}));

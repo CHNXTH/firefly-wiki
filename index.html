@@ -6,13 +6,13 @@
 <title>firefly Wiki · 团队知识库</title>
 <link rel="icon" href="assets/firefly.png">
 <link rel="stylesheet" href="style.css?v=panelGlow3">
-<script defer src="cases.js?v=tips25"></script>
-<script defer src="app.js?v=607dc7fb95df8417"></script>
+<script defer src="cases.js?v=cdfd1d9535d2"></script>
+<script defer src="app.js?v=3746d5c457b0d98d"></script>
 <link rel="stylesheet" href="tools/media-preview/editor.css?v=2">
 <script defer src="faq-cloud.js?v=nine01"></script>
 <script defer src="tools/media-preview/editor.js?v=unlink02"></script>
-<script defer src="library.js?v=webTip01"></script>
-<script defer src="notices.js?v=nine01"></script>
+<script defer src="library.js?v=c5f53c18162c"></script>
+<script defer src="notices.js?v=03a8cd279a76"></script>
 <link rel="stylesheet" href="notices.css?v=3">
 <script defer src="assets/drive/points.js"></script>
 <script defer src="drive.js?v=nine01"></script>
@@ -49,10 +49,10 @@
 <div class="actions">
 <button class="pill lime" data-copy="setup"><svg><use href="#copy"/><use class="solid" href="#copyFill"/></svg>复制安装指令</button>
 <button class="pill grey" data-dialog="packs"><svg><use href="#down"/><use class="solid" href="#downFill"/></svg>下载安装包</button>
-<a class="pill web-entry" aria-describedby="webTip" href="https://gpt.nioint.com/#/application/experience/chat/11903/version/29576" target="_blank" rel="noopener noreferrer">
+<a class="pill web-entry" aria-describedby="webTip" href="https://ks-admin.nioint.com/workspaces/NKS/knowledge-service/klgeRetrievalDatabase/klgeDatabaseDetail/RETRIEVAL_LIBRARY:1878?tab=qa" target="_blank" rel="noopener noreferrer">
 <svg aria-hidden="true" viewBox="0 0 24 24"><g><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M3 8h18M3 16h18"/></g><g class="solid"><circle cx="12" cy="12" r="11"/><path fill="none" stroke="white" stroke-width="1.45" d="M2 8h20M2 16h20M12 1C6 3 6 21 12 23C18 21 18 3 12 1Z"/></g></svg>
 网页版
-<span role="tooltip" id="webTip">适合轻量问答</span>
+<span role="tooltip" id="webTip">轻量高效问答</span>
 <svg class="out-arrow" aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg>
 </a>
 </div>
@@ -63,10 +63,8 @@
 <span class="tag">认识 Wiki</span>
 <h2>让 AI 理解 firefly 的业务</h2>
 <div class="story origin">
- <p>随着 firefly 业务不断发展，跨部门协作日益紧密。同一项功能的需求写在飞书，设计稿放在 Figma，问题记录留在 Jira。AI 即使找到其中一份资料，也很难看清功能为何调整、最终如何落地。</p>
- <p>如何把分散的知识串联起来，让团队持续复用？又如何让 AI 在权限范围内安全、合规地获取这些知识，理解背后的业务逻辑？</p>
- <p>2026 年 4 月，Andrej Karpathy 提出了 <a class="source-link" href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f" target="_blank" rel="noopener noreferrer">LLM Wiki <svg aria-hidden="true"><use href="#out"/></svg></a> 的构想，让大语言模型持续阅读、整理和关联原始资料，构建一个不断生长的知识库。</p>
- <p>受此启发，FYDC 产品团队开始构建 firefly Wiki。</p>
+ <p class="">随着 firefly 事业部不断发展壮大，跨部门协作日益紧密，沉淀的资料也日益丰富。<br class="">但这些资料分散在飞书、Figma、Jira 等业务平台，AI 难以全面获取并理解完整的业务知识。<br class=""><b class="">如何把分散的知识串联沉淀起来，实现持续复用是亟需解决的问题。</b></p>
+ <p class="">2026 年 4 月，<a class="source-link" href="https://karpathy.ai/" target="_blank" rel="noopener noreferrer">Andrej Karpathy</a>&nbsp;提出了 <a class="source-link" href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f" target="_blank" rel="noopener noreferrer">LLM Wiki </a> 的构想，<b class="">让大语言模型持续阅读、整理和关联原始资料，构建一个不断生长的知识库</b>。受此启发，fydc产品团队开始构建 firefly Wiki（dc）。</p>
 </div>
 <div class="map-tour">
 <div class="vault" role="group" aria-label="交互式知识图谱示意">
@@ -90,16 +88,14 @@
 </div>
 </div>
 <div class="story evolution">
- <h3>从团队实践，到事业部共享</h3>
- <p>早期，团队用 Markdown 编写知识页，在 Obsidian 中关联需求文档、设计稿与业务经验。大家通过 NIO OneDrive 共享知识库，下载到本地使用。</p>
- <p>随后，firefly Wiki 接入 <a id="knowledge-center" class="source-link" href="https://ks-admin.nioint.com/workspaces/NKC/KS/default?workspaceCode=firefly_wiki" target="_blank" rel="noopener noreferrer">NIO 知识中心 <svg aria-hidden="true"><use href="#out"/></svg></a>，面向整个 firefly 事业部。各业务团队共同维护知识库，成员按权限在线查阅。</p>
- <h3>如今，知识在云端持续生长</h3>
- <p>提问时，AI Agent 借助 Reader Skill，通过 MCP 和 KS CLI 检索知识中心，查找跨业务关联，核对版本，并在回答中标明原文出处。</p>
+ <h3 class="">从团队实践，到事业部共享</h3>
+ <p class="">早期，FYDC 通过<a class="source-link" href="https://nextevinc-my.sharepoint.cn/my?id=%2Fpersonal%2Ftravis%5Fxie%5Fnio%5Fcom%2FDocuments%2Ffirefly%2Dwiki&amp;ga=1&amp;share=cgoWO4fS1R4KR6VMxGJWvhPqEgUDNYkJL4Kslo2X4OpNQAPbbg" target="_blank" rel="noopener noreferrer">NIO OneDrive</a>共享知识库，成员需下载至本地使用。但这一模式难以推广到整个事业部：<b class="">不仅占用大量本地存储空间，权限与数据安全也难以保障。</b></p>
+ <p class="">因此，firefly Wiki 接入 <a class="source-link" href="https://ks-admin.nioint.com/workspaces/NKC/KS/default?workspaceCode=firefly_wiki" target="_blank" rel="noopener noreferrer">NIO 知识中心 </a>，在云端持续生长。如今，面向整个 firefly 事业部，各业务团队共同维护知识库，AI Agent 按需调用。</p>
 </div>
 <ol class="cloud-flow" aria-label="云端知识检索流程">
  <li>AI Agent</li><li>Reader Skill</li><li>MCP · KS CLI</li><li><a href="https://ks-admin.nioint.com/workspaces/NKC/KS/default?workspaceCode=firefly_wiki" target="_blank" rel="noopener noreferrer">NIO 知识中心 <svg aria-hidden="true"><use href="#out"/></svg></a></li>
 </ol>
-<div class="principle">通过 Reader Skill，AI 可以在本人权限范围内检索资料、核对版本并附上原文链接。持续完善业务知识本体，帮助 AI 理解模块之间的关系，区分已发布、规划和待确认的内容。</div>
+<div class="principle">AI Agent 借助 <b class="">Reader Skill（内置&nbsp;<a class="source-link" href="https://nio.feishu.cn/wiki/Ls75wl04pieQ8Nk1ds3ccCMZnjh" target="_blank" rel="noopener noreferrer">KS CLI</a>）</b>，通过已授权的<a class="source-link" href="https://gpt.nioint.com/#/tools/mcp/store" target="_blank" rel="noopener noreferrer"><b class="">知识中心MCP</b></a>在本人权限范围内检索知识中心，为<b class="">本地 Agent </b>提供持久、受控的共享业务上下文。</div>
 <a class="textlink" href="https://nio.feishu.cn/wiki/Kx0iwKsvhixzXZkffQYcRgawnkg" target="_blank" rel="noopener">了解更多 <svg><use href="#out"/></svg></a>
 </div>
 </section>
@@ -126,8 +122,8 @@
 <article><span>02</span><div><h3>交给 Agent 配置</h3><p>将指令发给 Agent，按提示完成本人登录和授权。</p></div><button class="pill lime" data-copy="setup">复制安装指令 <svg><use href="#copy"/></svg></button></article>
 <article><span>03</span><div><h3>验证连接</h3><p>请 Agent 查询一份你有权访问的资料，打开返回的原文链接核对。</p></div><button class="pill grey" data-copy="check">复制验证提问 <svg><use href="#copy"/></svg></button></article>
 </div>
-<details><summary>飞书和 Firefly Kit 有什么用？</summary><p>基础配置完成后，即可按本人权限检索 Wiki、核对原文和出处。</p><p>接入飞书后，可查看有权限的原图、表格和妙记逐字稿，整理会议纪要。</p><p>接入 OneDrive 中的 Firefly Kit 后，可直接用团队最新的模板、字体和图标制作汇报 PPT、调研网页、PRD 和车机或手机界面。只需安装一个入口，后续更新由 OneDrive 同步。</p></details>
-<details id="manual"><summary>手动配置</summary><p>按使用指南配置 NIO 网络代理，进入知识中心 MCP 的「个人配置」，填写配置工具生成的参数。将 Reader 压缩包发给 Agent 安装，完成授权后验证连接。</p><a class="textlink" target="_blank" rel="noopener" href="https://nio.feishu.cn/wiki/V1FdwTvpLijMQOkDfDBcmBRenpc">查看图文步骤 <svg><use href="#out"/></svg></a></details>
+<details><summary>为什么还需要飞书和Onedrive登录？</summary><p>基础配置完成后，即可按本人权限检索 Wiki、核对原文和出处。</p><p>接入飞书后，可查看有权限的原图、表格和妙记逐字稿，整理会议纪要。</p><p>接入 OneDrive 中的 Firefly Kit 后，可直接用团队最新的模板、字体和图标制作汇报 PPT、调研网页、PRD 和车机或手机界面。只需安装一个入口，后续更新由 OneDrive 同步。</p></details>
+<details id="manual"><summary>手动配置</summary><p>按使用指南配置 NIO 网络代理，进入知识中心 MCP 的「个人配置」，填写配置工具生成的参数。将 Reader 压缩包发给 Agent 安装，完成授权后验证连接。</p><a class="textlink" target="_blank" rel="noopener" href="https://nio.feishu.cn/wiki/V1FdwTvpLijMQOkDfDBcmBRenpc#N9ZId4wENoDOvYxqPFNcNPTanyd">查看图文步骤 <svg><use href="#out"/></svg></a></details>
 </section>
 <section class="wrap reveal" id="faq">
 <span class="tag">常见问题</span>
@@ -146,7 +142,7 @@
 <div class="footer-body"><div class="footer-inner">
 <a class="brand" href="#home"><img src="assets/firefly.png" alt="">firefly Wiki</a>
 <p>让知识成为团队可复用的资产</p>
-<nav aria-label="页脚导航"><a href="#examples">应用案例</a><a href="#install">安装方法</a><a href="https://nio.feishu.cn/share/base/form/shrcnXSK33eY82cgSBvbUdG4Pnc" target="_blank" rel="noopener noreferrer">使用反馈</a></nav>
+<nav aria-label="页脚导航"><a href="https://skyworks.nioint.com/" target="_blank" rel="noopener noreferrer">SKYWORKS</a><a href="https://ks-admin.nioint.com/" target="_blank" rel="noopener noreferrer">NIO 知识中心</a><a href="https://ai.nioint.com/" target="_blank" rel="noopener noreferrer">ModelSight</a><a href="https://gpt.nioint.com/#/management/create" target="_blank" rel="noopener noreferrer">NIO 智能应用平台</a><a href="https://nio.feishu.cn/share/base/form/shrcnXSK33eY82cgSBvbUdG4Pnc" target="_blank" rel="noopener noreferrer">问题反馈</a></nav>
 </div></div>
 </footer>
 <dialog id="fullAnswer" aria-labelledby="answerTitle"><button class="close" aria-label="关闭">×</button><h3 id="answerTitle"></h3><div id="answerBody"></div><div id="anima-panel" hidden>
@@ -162,10 +158,10 @@
 <dialog id="fallback"><button class="close" aria-label="关闭">×</button><h3>选中下方文字复制</h3><textarea readonly></textarea></dialog>
 <div role="status" id="toast"></div>
 <button id="wikiAsk" type="button" popovertarget="wikiChat" aria-label="打开 firefly Wiki AI 助手">
-<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"><defs><linearGradient id="g" x1="18%" y1="0%" x2="78%" y2="90%"><stop stop-color="#b6aaff"/><stop offset="1" stop-color="#5142ac"/></linearGradient></defs><circle cx="30" cy="30" r="30" fill="url(#g)"/><svg x="12" y="12" width="36" height="36" viewBox="0 0 46 46"><path d="M15.6032 29.8686H29.4449C29.7827 29.8686 30.0278 29.776 30.1803 29.5908C30.3437 29.3947 30.4254 29.1441 30.4254 28.839C30.4254 28.425 30.262 27.8858 29.9352 27.2212C29.6192 26.5457 29.1399 25.8757 28.4971 25.2111C27.8543 24.5465 27.0372 23.9855 26.0458 23.5279C25.0544 23.0703 23.8832 22.8415 22.5322 22.8415C21.1922 22.8415 20.0264 23.0703 19.035 23.5279C18.0436 23.9855 17.2211 24.5465 16.5674 25.2111C15.9246 25.8757 15.4398 26.5457 15.1129 27.2212C14.797 27.8858 14.639 28.425 14.639 28.839C14.639 29.1441 14.7153 29.3947 14.8678 29.5908C15.0312 29.776 15.2764 29.8686 15.6032 29.8686ZM22.5322 21.5995C23.2622 21.5995 23.9213 21.4143 24.5096 21.0439C25.1088 20.6626 25.5827 20.1505 25.9314 19.5077C26.2909 18.854 26.4707 18.1187 26.4707 17.3016C26.4707 16.5389 26.2909 15.8362 25.9314 15.1934C25.5827 14.5506 25.1088 14.0386 24.5096 13.6573C23.9213 13.276 23.2622 13.0853 22.5322 13.0853C21.8132 13.0853 21.154 13.276 20.5548 13.6573C19.9665 14.0386 19.4926 14.5506 19.1331 15.1934C18.7736 15.8362 18.5938 16.5389 18.5938 17.3016C18.5938 18.1187 18.7736 18.8486 19.1331 19.4914C19.4926 20.1342 19.9665 20.6462 20.5548 21.0275C21.154 21.398 21.8132 21.5886 22.5322 21.5995ZM14.8515 41.0302C14.4048 41.0302 14.0561 40.8831 13.8056 40.589C13.555 40.2948 13.4297 39.9026 13.4297 39.4124V34.9346H12.5636C11.0601 34.9346 9.77453 34.6568 8.70685 34.1012C7.65006 33.5347 6.83841 32.7176 6.27188 31.6499C5.71625 30.5822 5.43844 29.2857 5.43844 27.7605V15.8471C5.43844 14.3219 5.71625 13.0254 6.27188 11.9577C6.82751 10.8791 7.63917 10.062 8.70685 9.50639C9.77453 8.93987 11.0764 8.6566 12.6126 8.6566H32.6316C34.1787 8.6566 35.486 8.93987 36.5537 9.50639C37.6214 10.0729 38.4276 10.89 38.9723 11.9577C39.528 13.0254 39.8058 14.3219 39.8058 15.8471V27.7605C39.8058 29.2857 39.528 30.5822 38.9723 31.6499C38.4276 32.7176 37.6214 33.5347 36.5537 34.1012C35.486 34.6568 34.1787 34.9346 32.6316 34.9346H22.3198L16.6818 40.0334C16.3114 40.382 15.99 40.6326 15.7176 40.7851C15.4561 40.9485 15.1674 41.0302 14.8515 41.0302Z" fill="#fff"/><circle class="beacon" cx="36.2" cy="10.2" r="5.75" fill="#edfd7e" stroke="#ffffff" stroke-width="1.5"/></svg></svg><span>问问 AI</span></button>
-<section id="wikiChat" popover aria-label="firefly Wiki AI 助手">
-<div class="askBar"><strong>firefly Wiki · AI 助手</strong>
-<a href="https://gpt.nioint.com/#/application/experience/chat/11903/version/29576" target="_blank" rel="noopener noreferrer">新窗口 ↗</a>
+<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"><defs><linearGradient id="g" x1="18%" y1="0%" x2="78%" y2="90%"><stop stop-color="#b6aaff"/><stop offset="1" stop-color="#5142ac"/></linearGradient></defs><circle cx="30" cy="30" r="30" fill="url(#g)"/><svg x="12" y="12" width="36" height="36" viewBox="0 0 46 46"><path d="M15.6032 29.8686H29.4449C29.7827 29.8686 30.0278 29.776 30.1803 29.5908C30.3437 29.3947 30.4254 29.1441 30.4254 28.839C30.4254 28.425 30.262 27.8858 29.9352 27.2212C29.6192 26.5457 29.1399 25.8757 28.4971 25.2111C27.8543 24.5465 27.0372 23.9855 26.0458 23.5279C25.0544 23.0703 23.8832 22.8415 22.5322 22.8415C21.1922 22.8415 20.0264 23.0703 19.035 23.5279C18.0436 23.9855 17.2211 24.5465 16.5674 25.2111C15.9246 25.8757 15.4398 26.5457 15.1129 27.2212C14.797 27.8858 14.639 28.425 14.639 28.839C14.639 29.1441 14.7153 29.3947 14.8678 29.5908C15.0312 29.776 15.2764 29.8686 15.6032 29.8686ZM22.5322 21.5995C23.2622 21.5995 23.9213 21.4143 24.5096 21.0439C25.1088 20.6626 25.5827 20.1505 25.9314 19.5077C26.2909 18.854 26.4707 18.1187 26.4707 17.3016C26.4707 16.5389 26.2909 15.8362 25.9314 15.1934C25.5827 14.5506 25.1088 14.0386 24.5096 13.6573C23.9213 13.276 23.2622 13.0853 22.5322 13.0853C21.8132 13.0853 21.154 13.276 20.5548 13.6573C19.9665 14.0386 19.4926 14.5506 19.1331 15.1934C18.7736 15.8362 18.5938 16.5389 18.5938 17.3016C18.5938 18.1187 18.7736 18.8486 19.1331 19.4914C19.4926 20.1342 19.9665 20.6462 20.5548 21.0275C21.154 21.398 21.8132 21.5886 22.5322 21.5995ZM14.8515 41.0302C14.4048 41.0302 14.0561 40.8831 13.8056 40.589C13.555 40.2948 13.4297 39.9026 13.4297 39.4124V34.9346H12.5636C11.0601 34.9346 9.77453 34.6568 8.70685 34.1012C7.65006 33.5347 6.83841 32.7176 6.27188 31.6499C5.71625 30.5822 5.43844 29.2857 5.43844 27.7605V15.8471C5.43844 14.3219 5.71625 13.0254 6.27188 11.9577C6.82751 10.8791 7.63917 10.062 8.70685 9.50639C9.77453 8.93987 11.0764 8.6566 12.6126 8.6566H32.6316C34.1787 8.6566 35.486 8.93987 36.5537 9.50639C37.6214 10.0729 38.4276 10.89 38.9723 11.9577C39.528 13.0254 39.8058 14.3219 39.8058 15.8471V27.7605C39.8058 29.2857 39.528 30.5822 38.9723 31.6499C38.4276 32.7176 37.6214 33.5347 36.5537 34.1012C35.486 34.6568 34.1787 34.9346 32.6316 34.9346H22.3198L16.6818 40.0334C16.3114 40.382 15.99 40.6326 15.7176 40.7851C15.4561 40.9485 15.1674 41.0302 14.8515 41.0302Z" fill="#fff"/><circle class="beacon" cx="36.2" cy="10.2" r="5.75" fill="#edfd7e" stroke="#ffffff" stroke-width="1.5"/></svg></svg><span>遇到问题？试试问我 👉</span></button>
+<section id="wikiChat" popover aria-label="firefly Wiki · AI 答疑助手" data-default-layout="full" data-login-mode="auto" style="--ask-crop-top:64px;--ask-crop-left:56px;--assistant-width:678px;--assistant-height:729px">
+<div class="askBar"><strong>firefly Wiki · AI 答疑助手</strong>
+<a href="https://ks-admin.nioint.com/workspaces/NKS/knowledge-service/klgeRetrievalDatabase/klgeDatabaseDetail/RETRIEVAL_LIBRARY:1992?tab=qa" target="_blank" rel="noopener noreferrer">新窗口 ↗</a>
 <button type="button" id="loginHelp" title="登录遇到问题？" aria-label="登录帮助" aria-controls="loginHint" aria-expanded="false">?</button>
 <button type="button" id="askLayout" aria-pressed="false" title="登录或显示不完整时查看原页">完整页</button>
 <button type="button" popovertarget="wikiChat" popovertargetaction="hide" aria-label="关闭助手">×</button></div>
@@ -173,6 +169,6 @@
 <div><strong>登录遇到问题？</strong><span>请在新窗口登录，完成后回到这里。</span></div>
 <a target="_blank" rel="noopener noreferrer">去登录 ↗</a><button type="button" id="retryChat">↻ 刷新助手</button><button type="button" id="hideHint" aria-label="关闭登录提示">×</button>
 </div>
-<div class="askViewport"><div class="askStage"><iframe title="firefly Wiki 答疑助手" referrerpolicy="no-referrer"></iframe></div></div>
+<div class="askViewport"><div class="askStage"><iframe title="firefly Wiki · AI 答疑助手" referrerpolicy="no-referrer"></iframe></div></div>
 </section>
 </body></html>

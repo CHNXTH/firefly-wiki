@@ -12,16 +12,16 @@
   const bubbleFills=['--lav','--paper','--paper','--lav','--lime','--lime','--lav','--paper','--lav','--paper'];
    const bubbleInset=(w,compact,i)=>compact?w*.055:Math.max(w*.057,(w-1190)/2)+[.04,.015,0,.05,.067,-.014,-.012,.145,.124,.07][i]*Math.min(w,1190);
  const examplePrompts=[
-  '这周哪些项目节点有调整？',
-  '这次变更影响哪些车型？',
-  '为什么用挪威语唤不醒 Lumo？',
-  '能按设计规范做个交互原型吗？',
-  '本月哪些用户反馈值得跟进？',
-  '哪些验证项要重测？',
-  '上次评审定了什么？',
-  '这项功能哪一版上线？',
-  '海外版有哪些差异？',
-  '能帮我整理一份用户 FAQ 吗？'
+  "这周哪些项目节点有调整？",
+  "这次变更影响哪些模块？",
+  "为什么用挪威语无法唤醒 Lumo？",
+  "能按设计规范做个交互原型吗？",
+  "本月哪些用户反馈值得跟进？",
+  "哪些验证项要重测？",
+  "上次评审会议定了什么？",
+  "这项功能哪一版上线？",
+  "海外版有哪些差异？",
+  "能帮我整理一份用户 FAQ 吗？"
  ];
 const $=q=>document.querySelector(q), all=q=>document.querySelectorAll(q);
 const guide=$('.guide').href, auto=guide+'#Qfw2dOw2Go22ukxjJftcCWxInQb';

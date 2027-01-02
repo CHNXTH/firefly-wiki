@@ -4,7 +4,8 @@
  const make=(tag,cls='',text='')=>Object.assign(document.createElement(tag),{className:cls,textContent:text});
  const params=new URLSearchParams(location.search);
  const id=params.get('announcement'),listPage=params.has('announcements');
- let notices=[],open=false,timer,loaded=false;
+ /*CLOUD_NOTICES_START*/const fallbackNotices=[{"id": "9c850a5c-76d4-41b7-9a6d-5a5ceb4917ad", "title": "test", "body": "test", "media": [], "date": "2026-12-31T00:00:00.000Z", "rich": "test"}];/*CLOUD_NOTICES_END*/
+ let notices=[...fallbackNotices],open=false,timer,loaded=fallbackNotices.length>0;
  const signature=x=>{let h=2166136261;for(const c of JSON.stringify([x.title,x.body,x.rich,x.media]))h=Math.imul(h^c.charCodeAt(0),16777619);return x.id+':'+(h>>>0).toString(36)};
  const read=()=>{try{return JSON.parse(localStorage.getItem('fy-notices-read')||'[]')}catch{return []}};
  const mark=x=>{try{localStorage.setItem('fy-notices-read',JSON.stringify([...new Set([...read(),signature(x)])]))}catch{}};
