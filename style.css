@@ -953,7 +953,7 @@ body.subpage{overflow:auto;cursor:auto}
   #wikiChat[popover]:popover-open{
    --zoom:600ms;
    --wrap:760ms;
-   --lead:95ms;
+   --lead:240ms;
    opacity:1;transform:translateZ(0) scale(1);pointer-events:auto;
    transition:transform var(--zoom) cubic-bezier(.42,0,.24,1.105),
     opacity 185ms ease-in-out,
@@ -968,7 +968,7 @@ body.subpage{overflow:auto;cursor:auto}
    transition:background-position 0s var(--zoom);
   }
   @media(max-width:600px){#wikiChat[popover]::after{padding:4px}}
-  #wikiChat[popover]:popover-open::after{background-position:100% 50%;transition:none;animation:askRimFlow var(--wrap) cubic-bezier(.28,0,.23,1) var(--lead) both}
+  #wikiChat[popover]:popover-open::after{background-position:100% 50%;transition:none;animation:askRimFlow var(--wrap) cubic-bezier(.35,0,.25,1) var(--lead) both}
   @starting-style{
    #wikiChat[popover]:popover-open{opacity:0;transform:translateZ(0) scale(.12)}
   }
@@ -1239,22 +1239,16 @@ body.subpage{overflow:auto;cursor:auto}
 @keyframes web-absorb{0%{opacity:0;clip-path:circle(0 at 88% 86%)}30%{opacity:.74}100%{opacity:0;clip-path:circle(100% at 88% 86%)}}
 
 @media(min-width:1024px) and (prefers-reduced-motion:no-preference){
- #wikiAsk::before{z-index:1;
-  content:"";position:absolute;inset:0;pointer-events:none;border-radius:50%;
-  box-shadow:inset 0 0 13px 3px #eaff68;opacity:0;
-  mask-image:linear-gradient(90deg,transparent,#000 46%,#000 54%,transparent);
-  mask-size:250% 100%
- }
- #wikiAsk.lit::before{animation:askLightPass .66s cubic-bezier(.3,0,.25,1) both}
  #wikiChat[popover]:popover-open::before{
-  animation:askLightPass .76s cubic-bezier(.28,0,.23,1) 95ms,innerBreath 3.2s ease-in-out 855ms infinite;
+  box-shadow:inset 0 0 18px 5px #e4fa5999,inset 0 0 42px 6px #e4fa5938;
+  animation:askLightPass .76s cubic-bezier(.35,0,.25,1) 240ms both;
   mask-image:linear-gradient(90deg,transparent,#000 46%,#000 54%,transparent);
   mask-size:250% 100%;mask-position:50% 50%
  }
 }
 @keyframes askLightPass{
  0%{mask-position:0% 50%;opacity:0}
- 24%,68%{opacity:1}
+ 30%,62%{opacity:.86}
  100%{mask-position:100% 50%;opacity:0}
 }
 

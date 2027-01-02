@@ -425,10 +425,9 @@ function installPointerLight(){
   place();
   frameId=Math.max(Math.abs(goalX-x),Math.abs(goalY-y))>.001?requestAnimationFrame(follow):0;
  }
- const button=document.getElementById('wikiAsk'),panel=document.getElementById('wikiChat');
- const beacon=button.querySelector('.beacon');
+ const panel=document.getElementById('wikiChat');
  const isChatOpen=()=>panel.showPopover && panel.matches(':popover-open');
- let docked=false,flight;
+ let docked=false;
  const web=document.querySelector('.web-entry');
  let pull=0;
  function undockWeb(e){
@@ -465,44 +464,15 @@ function installPointerLight(){
  web.addEventListener('pointerleave',undockWeb);
  web.addEventListener('pointercancel',undockWeb);
  motionPreference.addEventListener('change',undockWeb);
- function release(){
-  undockWeb();
-  docked=false;
-  flight?.cancel();
-  button.classList.remove('lit');
-  light.classList.remove('absorbed');
- }
- button.addEventListener('pointerenter',e=>{
-  if(e.pointerType!=='mouse'||isChatOpen())return;
-  if(!desktop.matches||matchMedia('(prefers-reduced-motion:reduce)').matches){
-   button.classList.add('lit');return;
-  }
-  docked=true;
-  cancelAnimationFrame(frameId);frameId=0;
-  const r=beacon.getBoundingClientRect();
-  const startX=x??e.clientX+30,startY=y??e.clientY+30;
-  x=r.x+r.width/2-10;y=r.y+r.height/2-10;
-  place();
-  light.classList.add('visible','absorbed');
-  const pose=(a,b,k)=>'translate3d('+a+'px,'+b+'px,0) scale('+k+')';
-  flight=light.animate([
-   {transform:pose(startX,startY,1),opacity:1},
-   {transform:pose((startX+x)*.5,(startY+y)*.5-9,.78),opacity:1,offset:.46},
-   {transform:pose(x,y,.42),opacity:1,offset:.87},
-   {transform:pose(x,y,.38),opacity:0}
-  ],{duration:340,easing:'cubic-bezier(.3,0,.24,1)'});
-  flight.onfinish=()=>{if(docked)button.classList.add('lit')};
- });
- button.addEventListener('pointerleave',release);
  panel.addEventListener('beforetoggle',e=>{
-  release();
+  undockWeb();
   light.classList.toggle('in-chat',e.newState==='open');
   if(e.newState==='open'){
    cancelAnimationFrame(frameId);frameId=0;
    light.classList.remove('visible','over-link');x=undefined;
   }
  });
- desktop.addEventListener('change',release);
+ desktop.addEventListener('change',undockWeb);
  document.addEventListener('mousemove',event=>{
   if(!desktop.matches||docked||isChatOpen())return;
   goalX=event.clientX+30;
