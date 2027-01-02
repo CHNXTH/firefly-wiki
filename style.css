@@ -1149,3 +1149,92 @@ body.subpage{overflow:auto;cursor:auto}
  content:"";display:inline-block;width:.82em;height:.82em;margin-left:.16em;background:currentColor;
  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' d='M5 19 19 5M6 5h13v13'/%3E%3C/svg%3E") center/contain no-repeat
 }
+
+
+/* The cloud setting scales the embedded view only. Full-page mode stays native. */
+#wikiChat{--ask-scale:var(--configured-ask-scale,.6);--ask-frame-width:1843px}
+#wikiChat:not(.full-page) .askViewport{overflow:hidden}
+#wikiChat:not(.full-page) .askStage{position:relative;width:100%;min-width:0;height:100%;overflow:hidden}
+#wikiChat:not(.full-page) .askViewport iframe{
+ left:50%;top:0;width:var(--ask-frame-width);height:calc(100% / var(--ask-scale));
+ transform:scale(var(--ask-scale)) translateX(-732px);transform-origin:top left
+}
+#wikiChat.full-page .askViewport iframe{left:0;top:0;width:100%;height:100%;transform:none}
+@media(min-width:820px){
+ #wikiChat{--ask-scale:var(--configured-ask-scale,.68);--ask-frame-width:1816px}
+}
+.site-fields select{display:block;width:100%;font:inherit;color:var(--ink);background:white;border:1px solid #dbddeb;border-radius:14px;padding:12px 15px}
+.site-fields select:focus-visible{outline:2px solid #b2aaf3;outline-offset:2px}
+/* Keep the conversation column visible at every scale. Narrow windows can scroll it. */
+#wikiChat:not(.full-page) .askViewport{overflow-x:auto;overflow-y:hidden}
+#wikiChat:not(.full-page) .askStage{
+ width:calc(832px * var(--ask-scale));min-width:0;margin-inline:auto
+}
+@media(min-width:820px){
+ #wikiChat:not(.full-page){width:min(calc(100vw - 48px),max(760px,calc(832px * var(--ask-scale) + 24px)))}
+}
+/* Crop the embedded viewport. The cross-origin document remains unchanged. */
+#wikiChat:not(.full-page) .askViewport iframe{
+ top:calc(0px - var(--ask-crop-top,0px) * var(--ask-scale));
+ height:calc(100% / var(--ask-scale) + var(--ask-crop-top,0px))
+}
+#wikiChat.full-page .askViewport iframe{
+ left:calc(0px - var(--ask-crop-left,0px));
+ top:calc(0px - var(--ask-crop-top,0px));
+ width:calc(100% + var(--ask-crop-left,0px));
+ height:calc(100% + var(--ask-crop-top,0px))
+}
+/* Optional cloud dimensions remain bounded by the browser viewport. */
+#wikiChat[style*="--assistant-width"]{width:min(var(--assistant-width),calc(100vw - 48px))}
+#wikiChat[style*="--assistant-height"]{height:var(--assistant-height)}
+@media(max-width:600px){
+ #wikiChat[style*="--assistant-width"]{width:min(var(--assistant-width),calc(100vw - 16px))}
+}
+.assistant-preview{min-width:0;display:grid;gap:12px}
+.assistant-preview h3,.assistant-preview p{margin:0}
+.preview-controls{display:flex;flex-wrap:wrap;align-items:end;gap:12px}
+.preview-controls label{width:120px;font-size:14px;gap:5px}
+.preview-controls input,.preview-controls select{padding:7px 9px;border:1px solid #dbddeb;border-radius:10px;background:white;font:inherit}
+.preview-controls button{padding:9px 14px;cursor:pointer}
+.preview-canvas{min-width:0;overflow:auto;padding:20px 14px 24px;background:#e9e9f5;border-radius:20px}
+.preview-sizer{position:relative;margin:0 auto;flex:none}
+.assistant-preview-window{position:absolute;left:0;top:0;display:flex;flex-direction:column;overflow:hidden;transform-origin:top left;background:white;border:5px solid var(--lime);border-radius:24px;box-shadow:0 12px 36px #19224832;box-sizing:border-box}
+.preview-bar-button{padding:7px 12px;border-radius:24px;background:#ffffffbf;white-space:nowrap;font-size:14px}
+.assistant-preview-window .askViewport{position:relative;flex:1;min-height:0;overflow-x:auto;overflow-y:hidden}
+.assistant-preview-window .askStage{position:relative;width:calc(832px * var(--ask-scale));height:100%;margin-inline:auto;overflow:hidden}
+.assistant-preview-window iframe{position:absolute;border:0;left:50%;top:calc(0px - var(--ask-crop-top,0px) * var(--ask-scale));width:1816px;height:calc(100% / var(--ask-scale) + var(--ask-crop-top,0px));transform:scale(var(--ask-scale)) translateX(-732px);transform-origin:top left}
+.assistant-preview-window.full-page .askStage{position:static;width:100%;height:100%;margin:0;overflow:visible}
+.assistant-preview-window.full-page iframe{left:calc(0px - var(--ask-crop-left,0px));top:calc(0px - var(--ask-crop-top,0px));width:calc(100% + var(--ask-crop-left,0px));height:calc(100% + var(--ask-crop-top,0px));transform:none}
+.preview-handle{position:absolute!important;z-index:3;padding:0!important;border:0;border-radius:8px;background:#7768d8;touch-action:none;justify-self:auto!important}
+.preview-handle.x{right:-9px;top:25%;width:12px;height:50%;cursor:ew-resize}
+.preview-handle.y{bottom:-9px;left:25%;width:50%;height:12px;cursor:ns-resize}
+.preview-handle.both{right:-10px;bottom:-10px;width:18px;height:18px;cursor:nwse-resize}
+.preview-handle:focus-visible{outline:3px solid #302367;outline-offset:2px}
+.askBar #loginHelp{font:500 16px system-ui}
+#loginHint:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 14px 4px;padding:12px 14px;background:#f2efff;border-radius:16px;font-size:14px;color:var(--ink)}
+#loginHint div{flex:1 1 210px;overflow-wrap:anywhere}
+#loginHint span{display:block;font-size:13px;margin-top:3px}
+#loginHint :is(a,button){font:inherit;cursor:pointer;border-radius:24px;padding:7px 13px;text-decoration:none;background:white;color:inherit;border:1px solid #d4ccfa}
+#loginHint a{background:var(--ink);color:white;border-color:transparent}
+#loginHint #hideHint{background:none;border:none;font-size:21px;padding:2px 5px}
+#loginHint :is(a,button):hover{box-shadow:0 2px 10px #41378126}
+
+/* Desktop web entry hint */
+.actions .web-entry{overflow:visible}
+#webTip{position:absolute;z-index:3;bottom:calc(100% + 11px);left:50%;padding:8px 14px;border-radius:11px;background:var(--ink);color:white;font-family:inherit;font-size:14px;font-weight:400;line-height:1.4;white-space:nowrap;box-shadow:0 5px 14px #19224824;pointer-events:none;opacity:0;visibility:hidden;transform:translate(-50%,5px) scale(.97);transform-origin:50% 100%;transition:opacity .16s,transform .2s ease,visibility 0s .2s}
+#webTip::before{content:"";position:absolute;bottom:-4px;left:50%;width:9px;height:9px;background:inherit;transform:translateX(-50%) rotate(45deg)}
+.web-entry:is(:hover,:focus-visible) #webTip:not(:empty){visibility:visible;opacity:1;transform:translate(-50%,0) scale(1);transition:opacity .18s ease .06s,transform .27s cubic-bezier(.2,.8,.2,1) .06s,visibility 0s}
+@media(prefers-reduced-motion:reduce){#webTip{transition:none!important}}
+
+@media(min-width:1024px) and (prefers-reduced-motion:no-preference){
+ .pointer-light{transform-origin:10px 10px;transition:opacity .22s ease}
+ .pointer-light.pulling{transition:none}
+ .actions .web-entry.pulling{transition:box-shadow .32s ease .16s,transform .2s;animation-delay:.48s}
+ .web-entry.pulling::after{transition-delay:.18s}
+ .web-entry.pulling::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(ellipse at 88% 86%,#eaff68,transparent 66%);
+  opacity:0;animation:web-absorb .48s .18s ease-out
+ }
+}
+@keyframes web-absorb{0%{opacity:0;clip-path:circle(0 at 88% 86%)}30%{opacity:.74}100%{opacity:0;clip-path:circle(100% at 88% 86%)}}

@@ -78,6 +78,9 @@ for(const [id,label] of [['community','飞书群'],['guide','使用指南']]){
 bindText('home','title','首屏标题',$('.intro h1'));
 bindText('home','line','副标题',$('.intro p'));
 bindText('home','web','网页版按钮文案',$('.web-entry'));
+setting('home','webTip','网页版悬停提示（留空隐藏）',$('#webTip').textContent,v=>{
+ $('#webTip').textContent=v.trim()
+},'optional');
 bindLink('home','webURL','网页版跳转链接',$('.web-entry'));
 const setupURL=skillBase+'ks-firefly-wiki-setup.json';
 const tokens=[['{{安装包}}',setupURL],['{{安装校验值}}',setupHash],['{{Reader校验值}}',readerHash],['{{Reader包}}',skillBase+'ks-firefly-wiki-reader.json']];
@@ -130,6 +133,41 @@ setting('assistant','entry','入口文案（留空仅显示图标）','',v=>{
 bindText('assistant','hover','悬停提示',$('#wikiAsk span'));
 bindText('assistant','window','新窗口按钮',$('.askBar a'));
 bindLink('assistant','url','内嵌网站及新窗口链接',$('.askBar a'));
+bindText('assistant','loginCopy','登录提示文案',$('#loginHint span'));
+setting('assistant','loginMode','登录提示','auto',v=>{
+ $('#wikiChat').dataset.loginMode=v==='manual'?'manual':'auto'
+},'loginMode');
+const zoomValues=['auto',...Array.from({length:17},(_,i)=>String(40+i*5)),'68'].sort((a,b)=>a==='auto'?-1:b==='auto'?1:Number(a)-Number(b));
+const validZoom=v=>zoomValues.includes(String(v));
+const cropValues=['0','48','56','60','64','72','80','96','120','260'];
+const validCrop=(v,side)=>cropValues.includes(v)&&(side||v!=='260');
+for(const [id,title,property,side] of [
+ ['cropTop','顶部区域裁切（对话和完整页）','--ask-crop-top',false],
+ ['cropLeft','左侧导航裁切（仅完整页）','--ask-crop-left',true]
+])setting('assistant',id,title,'0',v=>{
+ const panel=$('#wikiChat');
+ if(validCrop(v,side)&&v!=='0')panel.style.setProperty(property,v+'px');
+ else panel.style.removeProperty(property)
+},side?'cropSide':'cropTop');
+const validLayout=v=>['conversation','full'].includes(v);
+const validDimension=(v,axis)=>axis==='width'&&v==='auto'||/^\d+$/.test(v)&&Number(v)>=(axis==='width'?420:360)&&Number(v)<=(axis==='width'?1600:1100);
+for(const [id,axis,property,value] of [
+ ['sizeWidth','width','--assistant-width','auto'],['sizeHeight','height','--assistant-height','630']
+])setting('assistant',id,axis==='width'?'助手框宽度':'助手框高度',value,v=>{
+ const panel=$('#wikiChat');
+ if(validDimension(v,axis)&&v!=='auto')panel.style.setProperty(property,v+'px');
+ else panel.style.removeProperty(property)
+},axis);
+setting('assistant','layout','默认展示模式','conversation',v=>{
+ const panel=$('#wikiChat');
+ panel.dataset.defaultLayout=validLayout(v)?v:'conversation';
+ panel.dispatchEvent(new Event('assistant-default-layout'))
+},'layout');
+setting('assistant','zoom','内嵌网页缩放比例','auto',v=>{
+ const panel=$('#wikiChat');
+ if(!validZoom(v)||v==='auto')panel.style.removeProperty('--configured-ask-scale');
+ else panel.style.setProperty('--configured-ask-scale',String(Number(v)/100))
+},'scale');
 bindText('footer','brand','页脚品牌',$('.footer-inner .brand'));
 bindText('footer','tagline','页脚说明',$('.footer-inner p'));
 const initialLinks=Array.from(all('.footer-inner nav a'),a=>({title:a.textContent.trim(),href:a.getAttribute('href')}));
@@ -152,7 +190,7 @@ function applySettings(settings={}){
    if(field.kind==='rich')continue;
    if(key==='home'&&field.id.startsWith('package')&&settings.home?.release!==skillBase)continue;
    const value=settings[key]?.[field.id];
-   if(typeof value!=='string'||!value.trim())continue;
+   if(typeof value!=='string'||(!value.trim()&&field.id!=='webTip'))continue;
    const v=key==='home'?expand(value):value;
    if(field.kind==='url'&&!validHTTPS(v))continue;
    field.apply(v)
@@ -163,6 +201,7 @@ function applySettings(settings={}){
  }
  $('#wikiChat').setAttribute('aria-label',$('.askBar strong').textContent);
  const frame=$('#wikiChat iframe');frame.title=$('.askBar strong').textContent;
+ $('#wikiChat').dispatchEvent(new Event('assistant-configured'));
  if(frame.hasAttribute('src')&&frame.src!==$('.askBar a').href)frame.src=$('.askBar a').href;
  const links=settings.footer?.links;
  if(Array.isArray(links))$('.footer-inner nav').replaceChildren(...links.filter(l=>l.title&&(anchors.includes(l.href)||validHTTPS(l.href))).map(l=>{
@@ -171,6 +210,103 @@ function applySettings(settings={}){
   return a
  }))
  prepareFooter()
+}
+function assistantPreview(controls,changed){
+ const root=el('section','assistant-preview'),heading=el('h3','','助手实时预览');
+ const help=el('p','section-help','拖动右边、底边或右下角调整尺寸，也可锁定宽高比例。预览默认使用示意页面，加载真实页面可检查内嵌效果。');
+ const tools=el('div','preview-controls'),canvas=el('div','preview-canvas');
+ const size=el('div','preview-sizer'),panel=el('div','assistant-preview-window');
+ const bar=el('div','askBar'),name=el('strong','','firefly Wiki · AI 助手');
+ bar.append(name,el('span','preview-bar-button','新窗口 ↗'),el('span','preview-bar-button','完整页'),el('span','preview-bar-button','×'));
+ const viewport=el('div','askViewport'),stage=el('div','askStage'),frame=el('iframe');
+ frame.title='助手预览';frame.referrerPolicy='no-referrer';
+ const mock='<!doctype html><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;font:20px system-ui,sans-serif;color:#182442;background:#fff}header{height:72px;background:#f3f3f5;padding:20px 24px;white-space:nowrap}aside{position:absolute;top:72px;bottom:0;left:0;width:60px;background:#f3f3f5;text-align:center;line-height:72px}main{position:absolute;top:72px;bottom:0;left:316px;width:832px;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:24px}h1{font-size:32px;margin:0}section{border:1px solid #d8dbe3;border-radius:14px;height:110px;padding:16px;color:#8992a3}b{float:right;color:#758096}@media(max-width:1100px){main{left:60px;width:calc(100% - 60px)}}</style><header>←　firefly Wiki 答疑　　 基本信息　　 权限管理</header><aside>▤<br>⌕<br>☏</aside><main><h1>👋 Hi，有什么可以帮忙的？</h1><div>可以试试问我这些问题～</div><section>请输入…<b>↑</b></section></main>';
+ frame.srcdoc=mock;stage.append(frame);viewport.append(stage);panel.append(bar,viewport);size.append(panel);canvas.append(size);
+ let real=false,ratio=0,fit=1,drag=null,raf=0,pending=null;
+ const field=(label,box)=>{const l=el('label','',label);l.append(box);tools.append(l)};
+ const number=(min,max)=>Object.assign(el('input'),{type:'number',min:String(min),max:String(max),step:'1'});
+ const wBox=number(420,1600),hBox=number(360,1100);
+ field('宽度 px',wBox);field('高度 px',hBox);
+ const ratios=el('select');
+ for(const [v,t] of [['0','自由比例'],['1.7777778','16:9'],['1.5','3:2'],['1.3333333','4:3'],['1','1:1'],['current','锁定当前比例']]){
+  const o=el('option','',t);o.value=v;ratios.append(o)
+ }
+ field('宽高比例',ratios);
+ const reset=button('恢复自适应',()=>{controls.get('sizeWidth').value='auto';controls.get('sizeHeight').value='630';ratio=0;ratios.value='0';changed();draw()},'pill grey');
+ const load=button('加载真实页面',()=>{
+  if(real){frame.removeAttribute('src');frame.srcdoc=mock;real=false;load.textContent='加载真实页面';return}
+  const url=controls.get('url').value;
+  if(!validHTTPS(url))return;
+  frame.removeAttribute('srcdoc');frame.src=url;real=true;load.textContent='返回示意预览'
+ },'pill grey');
+ tools.append(reset,load);
+ const handles=[];
+ for(const [axis,label] of [['x','调整宽度'],['y','调整高度'],['both','调整宽高']]){
+  const h=button('',()=>{},'preview-handle '+axis);h.type='button';h.setAttribute('aria-label',label);h.title=label;
+  handles.push(h);size.append(h);
+  h.addEventListener('pointerdown',e=>{
+   if(e.button!==0)return;
+   e.preventDefault();h.setPointerCapture(e.pointerId);
+   const rect=size.getBoundingClientRect();
+   drag={axis,x:e.clientX,y:e.clientY,w:Number(wBox.value),h:Number(hBox.value),fit,left:rect.left-canvas.getBoundingClientRect().left+canvas.scrollLeft};
+   size.classList.add('dragging');size.style.marginLeft=drag.left+'px';size.style.marginRight='0';
+  });
+  h.addEventListener('pointermove',e=>{
+   if(!drag)return;
+   const dx=(e.clientX-drag.x)/drag.fit,dy=(e.clientY-drag.y)/drag.fit;
+   pending=[drag.w+(drag.axis==='y'?0:dx),drag.h+(drag.axis==='x'?0:dy),drag.axis==='y'||drag.axis==='both'&&Math.abs(dy)>Math.abs(dx)?'y':'x'];
+   if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(pending){setSize(...pending);pending=null}draw(false)})
+  });
+  const end=()=>{if(!drag)return;if(raf){cancelAnimationFrame(raf);raf=0}if(pending){setSize(...pending);pending=null}
+   drag=null;size.classList.remove('dragging');size.style.removeProperty('margin-left');size.style.removeProperty('margin-right');draw()};
+  h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);h.addEventListener('lostpointercapture',end);
+  h.addEventListener('keydown',e=>{
+   const delta={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];
+   if(!delta)return;e.preventDefault();
+   setSize(Number(wBox.value)+delta[0],Number(hBox.value)+delta[1],axis==='y'||delta[1]?'y':'x');draw()
+  });
+ }
+ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+ function setSize(w,h,axis){
+  if(ratio){
+   if(axis==='y'){h=clamp(h,Math.max(360,420/ratio),Math.min(1100,1600/ratio));w=h*ratio}
+   else{w=clamp(w,Math.max(420,360*ratio),Math.min(1600,1100*ratio));h=w/ratio}
+  }else{w=clamp(w,420,1600);h=clamp(h,360,1100)}
+  controls.get('sizeWidth').value=String(Math.round(w));controls.get('sizeHeight').value=String(Math.round(h));changed()
+ }
+ function draw(refit=true){
+  const zoom=controls.get('zoom').value,scale=zoom==='auto'?.68:Number(zoom)/100;
+  const raw=controls.get('sizeWidth').value;
+  const w=raw==='auto'?Math.round(Math.max(760,832*scale+24)):Number(raw);
+  const h=Number(controls.get('sizeHeight').value)||630;
+  wBox.value=String(w);hBox.value=String(h);
+  if(refit&&!drag)fit=Math.min(1,Math.max(1,canvas.clientWidth-28)/w,430/h);
+  size.style.width=w*fit+'px';size.style.height=h*fit+'px';
+  panel.style.width=w+'px';panel.style.height=h+'px';panel.style.transform='scale('+fit+')';
+  name.textContent=controls.get('name').value||'firefly Wiki · AI 助手';
+  panel.classList.toggle('full-page',controls.get('layout').value==='full');
+  panel.style.setProperty('--ask-scale',String(scale));
+  panel.style.setProperty('--ask-crop-top',controls.get('cropTop').value+'px');
+  panel.style.setProperty('--ask-crop-left',controls.get('cropLeft').value+'px');
+  const s=stage.getBoundingClientRect(),v=viewport.getBoundingClientRect();
+  if(s.width>v.width)viewport.scrollLeft=(viewport.scrollWidth-viewport.clientWidth)/2
+ }
+ wBox.addEventListener('change',()=>{setSize(Number(wBox.value)||760,Number(hBox.value)||630,'x');draw()});
+ hBox.addEventListener('change',()=>{setSize(Number(wBox.value)||760,Number(hBox.value)||630,'y');draw()});
+ ratios.addEventListener('change',()=>{
+  ratio=ratios.value==='current'?Number(wBox.value)/Number(hBox.value):Number(ratios.value);
+  if(ratio){setSize(Number(wBox.value),Number(hBox.value),'x');draw()}
+ });
+ root.append(heading,help,tools,canvas);
+ // The form is populated before this preview is created.
+ root.addEventListener('assistant-refresh',()=>draw());
+ const watched=['zoom','layout','cropTop','cropLeft'];
+ for(const id of watched)controls.get(id).addEventListener('change',()=>draw());
+ controls.get('name').addEventListener('input',()=>draw());
+ let lastWidth=0;
+ new ResizeObserver(()=>{if(canvas.clientWidth!==lastWidth){lastWidth=canvas.clientWidth;draw()}}).observe(canvas);
+ requestAnimationFrame(()=>draw());
+ return root
 }
 async function settingsEditor(key,nav,route,loading,data){
  data.settings=migrateWebEntry(data.settings);
@@ -185,7 +321,26 @@ async function settingsEditor(key,nav,route,loading,data){
  window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
  const controls=new Map();
  function input(title,value,kind='text'){
-  const label=el('label','',title),box=el(['paragraph','command'].includes(kind)?'textarea':'input');
+  const label=el('label','',title),box=el(['scale','layout','cropTop','cropSide','loginMode'].includes(kind)?'select':['paragraph','command'].includes(kind)?'textarea':'input');
+  if(kind==='cropTop'||kind==='cropSide'){
+   const side=kind==='cropSide';
+   for(const n of cropValues.filter(n=>validCrop(n,side))){
+    const option=el('option','',n==='0'?'显示（0 px）':'裁切 '+n+' px');option.value=n;box.append(option)
+   }
+   if(!validCrop(value,side))value='0'
+  }
+  if(kind==='loginMode'){
+   box.append(new Option('自动检测','auto'),new Option('仅点击帮助时显示','manual'))
+  }
+  if(kind==='layout'){
+   for(const [v,name] of [['conversation','仅对话'],['full','完整页']]){
+    const option=el('option','',name);option.value=v;box.append(option)
+   }
+   if(!validLayout(value))value='conversation'
+  }
+  if(kind==='scale'){
+   for(const n of zoomValues){const option=el('option','',n==='auto'?'自动（桌面 68%，窄屏 60%）':n+'%');option.value=n;box.append(option)}
+  }
   box.required=kind!=='optional';box.value=value;box.autocomplete='off';
   if(kind==='url')box.type='url';
   if(kind==='optional')box.maxLength=12;
@@ -193,8 +348,14 @@ async function settingsEditor(key,nav,route,loading,data){
   if(kind==='paragraph')box.rows=3;
   label.append(box);return {label,box}
  }
+ if(key==='assistant')form.append(el('p','section-help','默认模式在每次打开助手时生效。区域裁切会隐藏对应画面，无法禁用跨域网页内部按钮或键盘操作。裁切尺寸按内嵌网页原始像素计算，可能影响登录，必要时使用新窗口。仅对话模式已裁去两侧导航。'));
  if(key==='home')form.append(el('p','section-help','安装与更新指令共用当前固定版本。请保留版本链接和校验值，升级时会自动同步。下载链接支持同一版本的 ZIP 或 JSON。'));
  for(const field of sectionsConfig[key]){
+  if(['width','height'].includes(field.kind)){
+   const box=el('input');box.type='hidden';box.value=saved[field.id]??field.value;
+   controls.set(field.id,box);
+   continue
+  }
   if(field.kind==='rich'){
    const wrap=el('div','story-edit');
    const x={title:field.title,body:'',media:[],rich:storyHTML(saved,field.id)};
@@ -205,6 +366,7 @@ async function settingsEditor(key,nav,route,loading,data){
   const {label,box}=input(field.title,key==='home'?expand(value):value,field.kind);
   controls.set(field.id,box);form.append(label)
  }
+ if(key==='assistant')form.prepend(assistantPreview(controls,changed));
  const links=structuredClone(saved.links||initialLinks);
  if(key==='footer'){
   const rows=el('div','footer-rows');
@@ -239,6 +401,10 @@ async function settingsEditor(key,nav,route,loading,data){
     if((!v&&field.kind!=='optional')||field.kind==='url'&&!validHTTPS(v)){
      controls.get(field.id).focus();throw Error('请检查'+field.title)
     }
+    if(field.kind==='scale'&&!validZoom(v))throw Error('请选择有效缩放比例');
+    if(field.kind==='layout'&&!validLayout(v))throw Error('请选择有效的默认展示模式');
+    if(['cropTop','cropSide'].includes(field.kind)&&!validCrop(v,field.kind==='cropSide'))throw Error('请选择有效的裁切尺寸');
+    if(['width','height'].includes(field.kind)&&!validDimension(v,field.kind))throw Error('请检查助手框尺寸');
     if(field.kind==='command'&&(!v.includes(setupURL)||!v.includes(setupHash)||field.id==='update'&&(!v.includes(readerHash)||!v.includes('ks-firefly-wiki-setup/assets/ks-firefly-wiki-reader.zip'))))throw Error('请保留指令中的固定版本、校验值及 Reader 路径');
     next[field.id]=key==='home'?compact(v):v
    }

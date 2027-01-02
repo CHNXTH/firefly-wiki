@@ -429,7 +429,44 @@ function installPointerLight(){
  const beacon=button.querySelector('.beacon');
  const isChatOpen=()=>panel.showPopover && panel.matches(':popover-open');
  let docked=false,flight;
+ const web=document.querySelector('.web-entry');
+ let pull=0;
+ function undockWeb(e){
+  if(!web.classList.contains('pulling'))return;
+  cancelAnimationFrame(pull);
+  web.classList.remove('pulling');
+  docked=false;
+  light.classList.remove('pulling');
+  place();
+  light.style.removeProperty('opacity');
+  if(e?.type==='pointerleave'){
+   goalX=e.clientX+30;goalY=e.clientY+30;
+   frameId=requestAnimationFrame(follow);
+  }
+ }
+ web.addEventListener('pointerenter',e=>{
+  if(e.pointerType!=='mouse'||!desktop.matches||motionPreference.matches||isChatOpen())return;
+  cancelAnimationFrame(frameId);frameId=0;docked=true;
+  const r=web.getBoundingClientRect(),sx=x??e.clientX+30,sy=y??e.clientY+30;
+  const tx=r.right-30,ty=r.bottom-21,start=performance.now();
+  web.classList.add('pulling');light.classList.add('pulling');
+  light.classList.add('visible');
+  function attract(now){
+   const t=Math.min(1,Math.max(0,(now-start)/350));
+   const k=t*t*(3-2*t);
+   x=sx+(tx-sx)*k;y=sy+(ty-sy)*k-8*Math.sin(Math.PI*k);
+   place();
+   light.style.transform+=' scale('+(1-.95*k*k)+')';
+   light.style.opacity=String(Math.min(1,(1-t)*5));
+   if(t<1)pull=requestAnimationFrame(attract);
+  }
+  pull=requestAnimationFrame(attract);
+ });
+ web.addEventListener('pointerleave',undockWeb);
+ web.addEventListener('pointercancel',undockWeb);
+ motionPreference.addEventListener('change',undockWeb);
  function release(){
+  undockWeb();
   docked=false;
   flight?.cancel();
   button.classList.remove('lit');
@@ -970,12 +1007,15 @@ all('#about .wrap > :is(.tag,h2,.cloud-flow,.principle),#about .story > *,#examp
   if (!panel || !trigger) return;
   const viewport = panel.querySelector('.askViewport');
   const centerChat = () => {
-    if (!panel.classList.contains('full-page') && viewport.clientWidth)
-      viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+    if (!panel.classList.contains('full-page'))
+      viewport.scrollLeft = Math.max(0,(viewport.scrollWidth - viewport.clientWidth) / 2);
   };
-  new ResizeObserver(centerChat).observe(viewport);
+  const chatSize = new ResizeObserver(centerChat);
+  chatSize.observe(viewport);
+  chatSize.observe(viewport.querySelector('.askStage'));
   const layout = document.getElementById('askLayout');
   const frame = panel.querySelector('iframe');
+  let userChoseLayout = false;
   function setLayout(full) {
     panel.classList.toggle('full-page', full);
     if (!full) centerChat();
@@ -983,20 +1023,73 @@ all('#about .wrap > :is(.tag,h2,.cloud-flow,.principle),#about .story > *,#examp
     layout.textContent = full ? '仅对话' : '完整页';
     layout.title = full ? '返回对话视图' : '登录或显示不完整时查看原页';
   }
-  // Only a deliberate click may opt into the complete page.
+  function applyDefaultLayout() {
+    if (!userChoseLayout) setLayout(panel.dataset.defaultLayout === 'full');
+  }
+  // Apply the cloud default unless the visitor has selected a view this time.
+  panel.addEventListener('assistant-default-layout', applyDefaultLayout);
   layout.addEventListener('click', event => {
-    if (event.isTrusted) setLayout(!panel.classList.contains('full-page'));
+    if (event.isTrusted) {
+      userChoseLayout = true;
+      setLayout(!panel.classList.contains('full-page'));
+    }
   });
-  frame.addEventListener('load', () => setLayout(false));
-  window.addEventListener('pageshow', () => setLayout(false));
+  frame.addEventListener('load', applyDefaultLayout);
+  window.addEventListener('pageshow', () => { userChoseLayout = false; applyDefaultLayout(); });
   const link = panel.querySelector('a');
+  const hint = document.getElementById('loginHint');
+  if (hint) {
+    const help = document.getElementById('loginHelp');
+    const login = hint.querySelector('a');
+    let dismissed = false, waiting = false, version = 0;
+    function show(visible) {
+      login.href = link.href;
+      hint.hidden = !visible;
+      help.setAttribute('aria-expanded',String(visible));
+    }
+    function refresh() {
+      waiting = false;
+      show(false);
+      frame.src = link.href;
+    }
+    async function checkLogin() {
+      const id = ++version;
+      const url = new URL(link.href);
+      if (!panel.matches(':popover-open') || url.origin !== 'https://ks-admin.nioint.com' ||
+          !url.pathname.startsWith('/workspaces/NKS/knowledge-service/klgeRetrievalDatabase/klgeDatabaseDetail/')) return;
+      try {
+        const response = await fetch(url.href,{credentials:'include',cache:'no-store',
+          redirect:'manual',signal:AbortSignal.timeout(6000)});
+        response.body?.cancel().catch(()=>{});
+        if (id !== version || link.href !== url.href || !panel.matches(':popover-open')) return;
+        // The browser conceals the redirect destination. Never follow it in the probe.
+        if (response.status === 200) {
+          if (waiting) refresh();
+          else show(false);
+        } else if ((response.status === 401 || response.type === 'opaqueredirect') &&
+                   !dismissed && panel.dataset.loginMode !== 'manual') show(true);
+      } catch { /* Unknown status leaves the conversation undisturbed. */ }
+    }
+    function dismiss() { dismissed = true; ++version; show(false); help.focus(); }
+    help.onclick = () => { if (hint.hidden) { ++version; show(true); } else dismiss(); };
+    document.getElementById('hideHint').onclick = dismiss;
+    document.getElementById('retryChat').onclick = () => { ++version; refresh(); help.focus(); };
+    login.onclick = () => { waiting = true; };
+    link.addEventListener('click',()=>{ if (!hint.hidden) waiting = true; });
+    window.addEventListener('focus',()=>{ if (waiting) checkLogin(); });
+    document.addEventListener('visibilitychange',()=>{ if (waiting && !document.hidden) checkLogin(); });
+    panel.addEventListener('toggle',()=>{ if (panel.matches(':popover-open')) checkLogin(); else { ++version; show(false); } });
+    panel.addEventListener('assistant-configured',checkLogin);
+    frame.addEventListener('load',()=>{ if (!hint.hidden) checkLogin(); });
+  }
   if (!panel.showPopover) {
     trigger.addEventListener('click', () => link.click());
     return;
   }
   panel.addEventListener('beforetoggle', event => {
     if (event.newState !== 'open') return;
-    setLayout(false);
+    userChoseLayout = false;
+    applyDefaultLayout();
     if (!frame.hasAttribute('src')) frame.src = link.href;
   });
 })();

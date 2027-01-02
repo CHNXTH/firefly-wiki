@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>firefly Wiki · 团队知识库</title>
 <link rel="icon" href="assets/firefly.png">
-<link rel="stylesheet" href="style.css?v=softLinks1">
+<link rel="stylesheet" href="style.css?v=webGlow1">
 <script defer src="cases.js?v=tips25"></script>
-<script defer src="app.js?v=4155def812065aa8"></script>
+<script defer src="app.js?v=e1100915847fd6c5"></script>
 <link rel="stylesheet" href="tools/media-preview/editor.css?v=2">
 <script defer src="faq-cloud.js?v=nine01"></script>
 <script defer src="tools/media-preview/editor.js?v=unlink02"></script>
-<script defer src="library.js?v=homeWeb2"></script>
+<script defer src="library.js?v=webTip01"></script>
 <script defer src="notices.js?v=nine01"></script>
 <link rel="stylesheet" href="notices.css?v=3">
 <script defer src="assets/drive/points.js"></script>
@@ -49,9 +49,10 @@
 <div class="actions">
 <button class="pill lime" data-copy="setup"><svg><use href="#copy"/><use class="solid" href="#copyFill"/></svg>复制安装指令</button>
 <button class="pill grey" data-dialog="packs"><svg><use href="#down"/><use class="solid" href="#downFill"/></svg>下载安装包</button>
-<a class="pill web-entry" href="https://gpt.nioint.com/#/application/experience/chat/11903/version/29576" target="_blank" rel="noopener noreferrer">
+<a class="pill web-entry" aria-describedby="webTip" href="https://gpt.nioint.com/#/application/experience/chat/11903/version/29576" target="_blank" rel="noopener noreferrer">
 <svg aria-hidden="true" viewBox="0 0 24 24"><g><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M3 8h18M3 16h18"/></g><g class="solid"><circle cx="12" cy="12" r="11"/><path fill="none" stroke="white" stroke-width="1.45" d="M2 8h20M2 16h20M12 1C6 3 6 21 12 23C18 21 18 3 12 1Z"/></g></svg>
 网页版
+<span role="tooltip" id="webTip">适合轻量问答</span>
 <svg class="out-arrow" aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg>
 </a>
 </div>
@@ -165,8 +166,13 @@
 <section id="wikiChat" popover aria-label="firefly Wiki AI 助手">
 <div class="askBar"><strong>firefly Wiki · AI 助手</strong>
 <a href="https://gpt.nioint.com/#/application/experience/chat/11903/version/29576" target="_blank" rel="noopener noreferrer">新窗口 ↗</a>
+<button type="button" id="loginHelp" title="登录遇到问题？" aria-label="登录帮助" aria-controls="loginHint" aria-expanded="false">?</button>
 <button type="button" id="askLayout" aria-pressed="false" title="登录或显示不完整时查看原页">完整页</button>
 <button type="button" popovertarget="wikiChat" popovertargetaction="hide" aria-label="关闭助手">×</button></div>
+<div id="loginHint" hidden>
+<div><strong>登录遇到问题？</strong><span>请在新窗口登录，完成后回到这里。</span></div>
+<a target="_blank" rel="noopener noreferrer">去登录 ↗</a><button type="button" id="retryChat">↻ 刷新助手</button><button type="button" id="hideHint" aria-label="关闭登录提示">×</button>
+</div>
 <div class="askViewport"><div class="askStage"><iframe title="firefly Wiki 答疑助手" referrerpolicy="no-referrer"></iframe></div></div>
 </section>
 </body></html>
