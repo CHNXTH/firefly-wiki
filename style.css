@@ -952,8 +952,8 @@ body.subpage{overflow:auto;cursor:auto}
   }
   #wikiChat[popover]:popover-open{
    --zoom:600ms;
-   --wrap:680ms;
-   --lead:115ms;
+   --wrap:760ms;
+   --lead:95ms;
    opacity:1;transform:translateZ(0) scale(1);pointer-events:auto;
    transition:transform var(--zoom) cubic-bezier(.42,0,.24,1.105),
     opacity 185ms ease-in-out,
@@ -962,15 +962,14 @@ body.subpage{overflow:auto;cursor:auto}
   #wikiChat[popover]::after{
    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
    border-radius:inherit;padding:5px;
-   background:linear-gradient(to top left,var(--lime) 50%,transparent 50%) 0% 0% / 214% 214% no-repeat;
+   background:linear-gradient(100deg,transparent 38%,#eaff6870 43%,#dfff32 47%,#ffffda 49%,#eaff68 52%,var(--lime) 62%) 0% 50% / 330% 100% no-repeat;
    mask:linear-gradient(black,black) content-box,linear-gradient(black,black);
    mask-composite:exclude;
    transition:background-position 0s var(--zoom);
   }
   @media(max-width:600px){#wikiChat[popover]::after{padding:4px}}
-  #wikiChat[popover]:popover-open::after{background-position:100% 100%;transition:background-position var(--wrap) var(--sweep) var(--lead)}
+  #wikiChat[popover]:popover-open::after{background-position:100% 50%;transition:none;animation:askRimFlow var(--wrap) cubic-bezier(.28,0,.23,1) var(--lead) both}
   @starting-style{
-   #wikiChat[popover]:popover-open::after{background-position:0% 0%}
    #wikiChat[popover]:popover-open{opacity:0;transform:translateZ(0) scale(.12)}
   }
  }
@@ -1238,3 +1237,25 @@ body.subpage{overflow:auto;cursor:auto}
  }
 }
 @keyframes web-absorb{0%{opacity:0;clip-path:circle(0 at 88% 86%)}30%{opacity:.74}100%{opacity:0;clip-path:circle(100% at 88% 86%)}}
+
+@media(min-width:1024px) and (prefers-reduced-motion:no-preference){
+ #wikiAsk::before{z-index:1;
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:50%;
+  box-shadow:inset 0 0 13px 3px #eaff68;opacity:0;
+  mask-image:linear-gradient(90deg,transparent,#000 46%,#000 54%,transparent);
+  mask-size:250% 100%
+ }
+ #wikiAsk.lit::before{animation:askLightPass .66s cubic-bezier(.3,0,.25,1) both}
+ #wikiChat[popover]:popover-open::before{
+  animation:askLightPass .76s cubic-bezier(.28,0,.23,1) 95ms,innerBreath 3.2s ease-in-out 855ms infinite;
+  mask-image:linear-gradient(90deg,transparent,#000 46%,#000 54%,transparent);
+  mask-size:250% 100%;mask-position:50% 50%
+ }
+}
+@keyframes askLightPass{
+ 0%{mask-position:0% 50%;opacity:0}
+ 24%,68%{opacity:1}
+ 100%{mask-position:100% 50%;opacity:0}
+}
+
+@keyframes askRimFlow{from{background-position:0% 50%}to{background-position:100% 50%}}
